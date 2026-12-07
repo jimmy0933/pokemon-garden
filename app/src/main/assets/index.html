@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>可愛花園保衛戰：野生寶可夢來襲</title>
+<title>可愛花園保衛戰：殭屍來襲</title>
 <style>
 html,body{margin:0;height:100%;background:#ffe3ef;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{display:flex;align-items:center;justify-content:center}
@@ -15,8 +15,8 @@ canvas{display:block;touch-action:none;border-radius:14px}
 <script>
 'use strict';
 // ====================================================================
-//  可愛花園保衛戰：野生寶可夢來襲
-//  類 PvZ 塔防：可愛植物夥伴 vs 野生寶可夢（程式繪製的簡化 Q 版造型）
+//  可愛花園保衛戰：殭屍來襲
+//  類 PvZ 塔防：可愛植物夥伴 vs 呆萌殭屍
 // ====================================================================
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const W = 960, H = 600, L = 70, T = 96, CW = 88, CH = 100, COLS = 9, ROWS = 5;
@@ -25,7 +25,7 @@ const FONT = 'system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-s
 // ---------------- 資料 ----------------
 const TYPES = {
   normal: ['一般', '#b8b08d'], grass: ['草', '#6cc24a'], fire: ['火', '#ff7a3d'], water: ['水', '#4aa8ff'],
-  ice: ['冰', '#7fd8ef'], electric: ['電', '#f7c600'], rock: ['岩石', '#b89d5a'], ghost: ['幽靈', '#8a6cc4'], flying: ['飛行', '#9fb4f0']
+  ice: ['冰', '#7fd8ef'], electric: ['電', '#f7c600'], rock: ['鋼鐵', '#9aa4ae'], ghost: ['幽靈', '#8a6cc4'], flying: ['飛行', '#9fb4f0']
 };
 // 攻擊屬性 → 防守屬性 的倍率
 const EFF = {
@@ -39,7 +39,7 @@ const eff = (a, d) => (EFF[a] && EFF[a][d]) || 1;
 const PLANTS = {
   sun:    { n: '向日葵寶寶', cost: 50,  cd: 6,  hp: 300,  desc: '每 12 秒產生一顆糖果' },
   pea:    { n: '豆豆射手',   cost: 100, cd: 6,  hp: 300,  type: 'grass', dmg: 20, rate: 1.4, desc: '發射草屬性種子' },
-  nut:    { n: '栗子牆',     cost: 50,  cd: 18, hp: 1600, desc: '很硬，擋住寶可夢' },
+  nut:    { n: '栗子牆',     cost: 50,  cd: 18, hp: 1600, desc: '很硬，擋住殭屍' },
   water:  { n: '水泡射手',   cost: 125, cd: 7,  hp: 300,  type: 'water', dmg: 20, rate: 1.4, desc: '水泡會把敵人往後推' },
   mine:   { n: '土豆地雷',   cost: 25,  cd: 16, hp: 150,  desc: '埋好後踩到就爆炸' },
   fire:   { n: '火焰射手',   cost: 150, cd: 7,  hp: 300,  type: 'fire', dmg: 24, rate: 1.6, desc: '火球會波及周圍' },
@@ -47,29 +47,29 @@ const PLANTS = {
   ice:    { n: '雪花射手',   cost: 175, cd: 7,  hp: 300,  type: 'ice', dmg: 18, rate: 1.4, desc: '冰晶會讓敵人變慢' }
 };
 const ENEMIES = {
-  rat:    { n: '小拉達', type: 'normal',   hp: 130,  sp: 22, dps: 30,  desc: '到處亂跑的小老鼠，總是成群結隊。' },
-  pidgey: { n: '波波',   type: 'flying',   hp: 90,   sp: 42, dps: 25,  desc: '飛得很快，血量不多。冰屬性特別有效。' },
-  oddish: { n: '走路草', type: 'grass',    hp: 160,  sp: 20, dps: 30,  desc: '晚上會出來散步。火和冰都很有效。' },
-  charm:  { n: '小火龍', type: 'fire',     hp: 180,  sp: 25, dps: 35,  desc: '尾巴的火焰代表心情。用水泡對付牠！' },
-  squirt: { n: '傑尼龜', type: 'water',    hp: 280,  sp: 18, dps: 30,  desc: '殼很硬。草屬性種子效果絕佳。' },
-  pika:   { n: '皮卡丘', type: 'electric', hp: 190,  sp: 34, dps: 35,  desc: '動作敏捷，臉頰會放電。' },
-  geo:    { n: '小拳石', type: 'rock',     hp: 460,  sp: 16, dps: 40,  desc: '超級硬！水和草效果絕佳，火很難打動牠。' },
-  gastly: { n: '鬼斯',   type: 'ghost',    hp: 150,  sp: 26, dps: 0,   desc: '會穿過植物飄過去，地雷也炸不到牠！' },
-  snor:   { n: '卡比獸', type: 'normal',   hp: 2200, sp: 10, dps: 110, desc: 'Boss！吃什麼都一口吞掉。' }
+  basic:   { n: '普通殭屍',   type: 'normal',   hp: 130,  sp: 22, dps: 30,  desc: '最常見的殭屍，最喜歡成群散步。' },
+  balloon: { n: '氣球殭屍',   type: 'flying',   hp: 90,   sp: 42, dps: 25,  desc: '抓著氣球跑很快，血量不多。冰屬性特別有效。' },
+  pot:     { n: '花盆殭屍',   type: 'grass',    hp: 160,  sp: 20, dps: 30,  desc: '頭上頂著花盆。火和冰都很有效。' },
+  torch:   { n: '火把殭屍',   type: 'fire',     hp: 180,  sp: 25, dps: 35,  desc: '拿著火把到處走。用水泡對付牠！' },
+  diver:   { n: '潛水殭屍',   type: 'water',    hp: 280,  sp: 18, dps: 30,  desc: '戴著潛水鏡，很耐打。草屬性種子效果絕佳。' },
+  zap:     { n: '電電殭屍',   type: 'electric', hp: 190,  sp: 34, dps: 35,  desc: '頭髮被電到豎起來，動作超快。' },
+  bucket:  { n: '鐵桶殭屍',   type: 'rock',     hp: 460,  sp: 16, dps: 40,  desc: '戴著鐵桶超級硬！水和草效果絕佳，火很難燒動。' },
+  spirit:  { n: '幽靈殭屍',   type: 'ghost',    hp: 150,  sp: 26, dps: 0,   desc: '飄來飄去，會穿過植物，地雷也炸不到牠！' },
+  giant:   { n: '殭屍王',     type: 'normal',   hp: 2200, sp: 10, dps: 110, desc: 'Boss！戴著王冠的巨大殭屍，一口就吃掉植物。' }
 };
-const DEX_ORDER = ['rat', 'pidgey', 'oddish', 'charm', 'squirt', 'pika', 'geo', 'gastly', 'snor'];
+const DEX_ORDER = ['basic', 'balloon', 'pot', 'torch', 'diver', 'zap', 'bucket', 'spirit', 'giant'];
 
 const LEVELS = [
   { name: '晴朗草原', bg: 'day', plants: ['sun', 'pea', 'nut'], len: 100, waves: [62], boss: 0, sky: 8, diff: 1.1,
-    pool: [['rat', 10, 0], ['pidgey', 4, 30]], sun: 150 },
+    pool: [['basic', 10, 0], ['balloon', 4, 30]], sun: 150 },
   { name: '花花田野', bg: 'flower', plants: ['sun', 'pea', 'nut', 'water', 'mine'], len: 120, waves: [55, 108], boss: 0, sky: 8, diff: 1.05,
-    pool: [['rat', 8, 0], ['pidgey', 4, 15], ['oddish', 6, 20], ['charm', 6, 35]], sun: 150 },
+    pool: [['basic', 8, 0], ['balloon', 4, 15], ['pot', 6, 20], ['torch', 6, 35]], sun: 150 },
   { name: '黃昏小路', bg: 'sunset', plants: ['sun', 'pea', 'nut', 'water', 'mine', 'fire', 'cherry'], len: 130, waves: [55, 118], boss: 0, sky: 9, diff: 1.0,
-    pool: [['rat', 6, 0], ['oddish', 5, 0], ['charm', 5, 10], ['squirt', 6, 25], ['pika', 6, 40], ['pidgey', 3, 20]], sun: 175 },
+    pool: [['basic', 6, 0], ['pot', 5, 0], ['torch', 5, 10], ['diver', 6, 25], ['zap', 6, 40], ['balloon', 3, 20]], sun: 175 },
   { name: '星空夜晚', bg: 'night', plants: ['sun', 'pea', 'nut', 'water', 'mine', 'fire', 'cherry', 'ice'], len: 140, waves: [60, 126], boss: 0, sky: 15, diff: .95,
-    pool: [['rat', 5, 0], ['oddish', 5, 0], ['charm', 4, 0], ['squirt', 5, 15], ['pika', 5, 20], ['geo', 5, 35], ['gastly', 5, 45], ['pidgey', 3, 0]], sun: 200 },
-  { name: '冠軍之路', bg: 'champ', plants: ['sun', 'pea', 'nut', 'water', 'mine', 'fire', 'cherry', 'ice'], len: 150, waves: [55, 100, 138], boss: 2, sky: 9, diff: .9,
-    pool: [['rat', 4, 0], ['pidgey', 4, 0], ['oddish', 4, 0], ['charm', 4, 0], ['squirt', 5, 0], ['pika', 5, 10], ['geo', 5, 20], ['gastly', 5, 30]], sun: 200 }
+    pool: [['basic', 5, 0], ['pot', 5, 0], ['torch', 4, 0], ['diver', 5, 15], ['zap', 5, 20], ['bucket', 5, 35], ['spirit', 5, 45], ['balloon', 3, 0]], sun: 200 },
+  { name: '殭屍王之路', bg: 'champ', plants: ['sun', 'pea', 'nut', 'water', 'mine', 'fire', 'cherry', 'ice'], len: 150, waves: [55, 100, 138], boss: 2, sky: 9, diff: .9,
+    pool: [['basic', 4, 0], ['balloon', 4, 0], ['pot', 4, 0], ['torch', 4, 0], ['diver', 5, 0], ['zap', 5, 10], ['bucket', 5, 20], ['spirit', 5, 30]], sun: 200 }
 ];
 
 // ---------------- 存檔 ----------------
@@ -232,119 +232,123 @@ function drawPlant(k, x, y, s, p, clock) {
   ctx.restore();
 }
 
-// ---------------- 寶可夢繪製 ----------------
+// ---------------- 殭屍繪製 ----------------
+function zFace(x, y, s, ghost) {
+  // 一大一小的眼睛 + 歪嘴小虎牙，呆萌風
+  circ(x - 7 * s, y - 1 * s, 6.5 * s, '#fff'); circ(x - 8 * s, y, 3.4 * s, '#33242c'); circ(x - 9 * s, y - 1.4 * s, 1.2 * s, '#fff');
+  circ(x + 8 * s, y, 4.2 * s, '#fff'); circ(x + 7.5 * s, y + .5 * s, 2.2 * s, '#33242c');
+  ctx.globalAlpha *= .5; circ(x - 14 * s, y + 7 * s, 3.6 * s, '#ff7aa8'); circ(x + 14 * s, y + 7 * s, 3.6 * s, '#ff7aa8'); ctx.globalAlpha /= .5;
+  ctx.strokeStyle = '#33242c'; ctx.lineWidth = 1.7 * s; ctx.lineCap = 'round'; ctx.beginPath();
+  ctx.moveTo(x - 6 * s, y + 9 * s); ctx.quadraticCurveTo(x - 2 * s, y + 6 * s, x + 1 * s, y + 9 * s); ctx.quadraticCurveTo(x + 4 * s, y + 12 * s, x + 7 * s, y + 8 * s); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fillRect(x - 3 * s, y + 8 * s, 2.6 * s, 3 * s);
+  if (!ghost) { ctx.strokeStyle = 'rgba(60,90,60,.6)'; ctx.lineWidth = 1.2 * s; ctx.beginPath(); ctx.moveTo(x + 12 * s, y - 10 * s); ctx.lineTo(x + 16 * s, y - 4 * s); ctx.moveTo(x + 12 * s, y - 6 * s); ctx.lineTo(x + 16 * s, y - 8 * s); ctx.stroke(); }
+}
+function zombie(clock, z, o) {
+  const moving = !z.eat, sw = moving ? Math.sin(clock * 8 + z.ph) : 0;
+  if (o.small) ctx.scale(.88, .88);
+  // 腿
+  ell(-6 + sw * 4, 25, 6, 8, o.pants); ell(7 - sw * 4, 25, 6, 8, o.pants);
+  ell(-8 + sw * 4, 31, 7, 3.5, '#6b5a4a'); ell(5 - sw * 4, 31, 7, 3.5, '#6b5a4a');
+  // 後手
+  const reach = z.eat ? Math.sin(clock * 16) * 4 : sw * 2;
+  if (!o.torch) ell(-20 + reach, 4, 11, 5, o.skin, -.15);
+  // 身體（破破的衣服）
+  ell(0, 10, 17, 16, o.shirt);
+  ctx.fillStyle = o.shirt; ctx.beginPath(); ctx.moveTo(-15, 18); for (let i = 0; i <= 6; i++) ctx.lineTo(-15 + i * 5, 24 + (i % 2) * 4); ctx.lineTo(15, 18); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ell(-6, 4, 5, 8);
+  circ(6, 14, 3, 'rgba(0,0,0,.12)');
+  // 頭
+  circ(0, -14, 18, o.skin);
+  ctx.fillStyle = 'rgba(255,255,255,.2)'; ell(-7, -24, 6, 4, 'rgba(255,255,255,.2)');
+  ctx.strokeStyle = '#5a7a5a'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(2, -32); ctx.quadraticCurveTo(6, -40, 10, -34); ctx.stroke();
+  zFace(-2, -14, .95);
+  // 前手（伸向左邊）
+  ell(-22 + reach, 10, 12, 5.5, o.skin, -.1);
+  circ(-33 + reach, 9, 4, o.skin);
+}
 function drawEnemy(z, clock, opts) {
   opts = opts || {};
   ctx.save(); ctx.translate(z.x, z.y);
   const moving = !z.eat;
-  const fast = z.k === 'pidgey' || z.k === 'pika';
+  const fast = z.k === 'balloon' || z.k === 'zap';
   let bob = Math.abs(Math.sin(clock * (fast ? 13 : 8) + z.ph)) * (moving ? 5 : 1.5);
-  if (z.k === 'gastly') bob = Math.sin(clock * 3 + z.ph) * 6 + 10;
+  if (z.k === 'spirit') bob = Math.sin(clock * 3 + z.ph) * 6 + 10;
   ctx.translate(0, -bob);
   if (z.eat) { const c = Math.sin(clock * 16) * .06; ctx.scale(1 + c, 1 - c); }
-  if (z.k === 'snor') ctx.scale(1.6, 1.6);
+  if (z.k === 'giant') ctx.scale(1.55, 1.55);
   if (opts.scale) ctx.scale(opts.scale, opts.scale);
-  if (z.k !== 'gastly') ell(0, 28 + bob, 22, 6, 'rgba(0,0,0,.12)');
+  if (z.k !== 'spirit') ell(0, 28 + bob, 22, 6, 'rgba(0,0,0,.12)');
   if (z.flash > 0) ctx.globalAlpha = .6;
-  if (z.k === 'gastly') ctx.globalAlpha *= .9;
+  if (z.k === 'spirit') ctx.globalAlpha *= .9;
   const sw = Math.sin(clock * 8 + z.ph);
   switch (z.k) {
-    case 'rat':
-      ctx.strokeStyle = '#f1a6c0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(22, 8); ctx.quadraticCurveTo(38, -6 + sw * 4, 34, -20); ctx.stroke();
-      ell(0, 6, 24, 20, '#9b6fd1'); ell(2, 14, 15, 9, '#f2e6c9');
-      circ(-12, -16, 9, '#9b6fd1'); circ(10, -16, 9, '#9b6fd1'); circ(-12, -16, 5, '#f7b8d0'); circ(10, -16, 5, '#f7b8d0');
-      face(-1, 2, .85, 'mad'); ctx.fillStyle = '#fff'; ctx.fillRect(-4, 10, 3.5, 6); ctx.fillRect(.5, 10, 3.5, 6);
-      ell(-10, 26, 6, 4, '#7a52b3'); ell(8, 26, 6, 4, '#7a52b3');
+    case 'basic':
+      zombie(clock, z, { skin: '#a8d8a0', shirt: '#8c7ad9', pants: '#5d6f9a' });
+      ctx.fillStyle = '#ff5a6e'; ctx.beginPath(); ctx.moveTo(-2, 2); ctx.lineTo(2, 2); ctx.lineTo(3, 14); ctx.lineTo(0, 17); ctx.lineTo(-3, 14); ctx.fill();
       break;
-    case 'pidgey':
-      ell(14, 6 + sw * 2, 10, 5, '#a97c50'); ell(0, 4, 22, 19, '#b98a58'); ell(-1, 12, 15, 10, '#f5e3c1');
-      ctx.fillStyle = '#e3a24c'; ctx.beginPath(); ctx.moveTo(-6, -14); ctx.lineTo(-20, -30); ctx.lineTo(0, -22); ctx.lineTo(8, -32); ctx.lineTo(10, -14); ctx.fill();
-      ell(4, -2 + sw * 6, 12, 6, '#a07040', -.3);
-      ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(-18, 2); ctx.lineTo(-30, 6); ctx.lineTo(-18, 10); ctx.fill();
-      face(-2, 0, .75, 'mad');
-      ctx.strokeStyle = '#e6a050'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-5, 22); ctx.lineTo(-7, 28); ctx.moveTo(6, 22); ctx.lineTo(8, 28); ctx.stroke();
-      break;
-    case 'oddish': {
-      const lf = Math.sin(clock * 5 + z.ph) * .15;
-      ['#4fb83a', '#6cc24a', '#3e9a2c', '#5fc24a', '#4fb83a'].forEach((c, i) => ell(-12 + i * 6, -26, 6, 18, c, -.8 + i * .4 + lf));
-      ell(0, 6, 22, 21, '#4a6fd1'); ell(-6, 0, 6, 8, 'rgba(255,255,255,.15)');
-      ell(-9, 27, 6, 4, '#3a58a8'); ell(9, 27, 6, 4, '#3a58a8');
-      // 紅眼睛
-      circ(-8, 4, 4.3, '#c8243c'); circ(8, 4, 4.3, '#c8243c'); circ(-9, 2.5, 1.5, '#fff'); circ(7, 2.5, 1.5, '#fff');
-      ctx.globalAlpha *= .5; circ(-15, 11, 4, '#ff7aa8'); circ(15, 11, 4, '#ff7aa8'); ctx.globalAlpha /= .5;
-      ctx.strokeStyle = '#33242c'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 10, 3, .2, Math.PI - .2); ctx.stroke();
+    case 'balloon': {
+      const by = -62 + Math.sin(clock * 3 + z.ph) * 3;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-18, -2); ctx.quadraticCurveTo(-26, -30, -20, by + 16); ctx.stroke();
+      ell(-20, by, 14, 17, '#ff8fb8'); ell(-25, by - 6, 4, 6, 'rgba(255,255,255,.6)');
+      ctx.fillStyle = '#ff8fb8'; ctx.beginPath(); ctx.moveTo(-23, by + 16); ctx.lineTo(-17, by + 16); ctx.lineTo(-20, by + 20); ctx.fill();
+      zombie(clock, z, { skin: '#b6e0a8', shirt: '#ffb347', pants: '#7a8fb8', small: true });
       break;
     }
-    case 'charm': {
+    case 'pot':
+      zombie(clock, z, { skin: '#9fd49a', shirt: '#6cc24a', pants: '#8a6a4a' });
+      ctx.fillStyle = '#d9824a'; ctx.beginPath(); ctx.moveTo(-17, -24); ctx.lineTo(17, -24); ctx.lineTo(13, -42); ctx.lineTo(-13, -42); ctx.fill();
+      ctx.fillStyle = '#c0703c'; rr(-19, -46, 38, 8, 3); ctx.fill();
+      { const lf = Math.sin(clock * 5 + z.ph) * .2; ell(-6, -54, 5, 10, '#4fb83a', -.5 + lf); ell(6, -54, 5, 10, '#5fc24a', .5 + lf); circ(0, -60, 5, '#ff7aa8'); circ(0, -60, 2, '#ffd23f'); }
+      break;
+    case 'torch': {
+      zombie(clock, z, { skin: '#a8d8a0', shirt: '#ff8a4a', pants: '#6b5a4a', torch: true });
       const fl = Math.sin(clock * 14 + z.ph) * 3;
-      ctx.strokeStyle = '#f0863a'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(16, 14); ctx.quadraticCurveTo(30, 12, 30, -2); ctx.stroke();
-      ell(30, -10 - fl / 2, 6, 10 + fl, '#ff5a2a'); ell(30, -8, 3, 6, '#ffd23f');
-      ell(0, 10, 20, 19, '#f7944a'); ell(-2, 14, 12, 12, '#ffe1a6');
-      circ(-2, -12, 18, '#f7944a');
-      ell(-12, 28, 6, 4, '#e07a35'); ell(8, 28, 6, 4, '#e07a35');
-      ell(-18, 8, 5, 4, '#f7944a');
-      face(-4, -12, .75, 'mad');
+      ctx.fillStyle = '#8a5a2b'; ctx.save(); ctx.translate(-30, -2); ctx.rotate(-.3); ctx.fillRect(-2, -18, 4, 22); ctx.restore();
+      ell(-35, -24 - fl / 2, 7, 11 + fl, '#ff5a2a'); ell(-35, -21, 3.5, 6, '#ffd23f');
       break;
     }
-    case 'squirt':
-      ctx.strokeStyle = '#7cc8ff'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(18, 18); ctx.quadraticCurveTo(34, 18, 30, 6); ctx.quadraticCurveTo(26, 0, 22, 8); ctx.stroke();
-      ell(8, 10, 22, 20, '#a8693a'); ell(8, 10, 17, 15, '#c9874f');
-      ell(-4, 12, 15, 17, '#ffe9a8');
-      ctx.strokeStyle = '#d8b766'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-14, 8); ctx.lineTo(6, 8); ctx.moveTo(-14, 16); ctx.lineTo(6, 16); ctx.stroke();
-      circ(-4, -14, 18, '#8fd0ff');
-      ell(-14, 28, 6, 4, '#6fb5e6'); ell(4, 28, 6, 4, '#6fb5e6');
-      face(-6, -14, .78, 'mad');
+    case 'diver':
+      zombie(clock, z, { skin: '#9fd0c8', shirt: '#3e98e8', pants: '#3e98e8' });
+      ctx.fillStyle = 'rgba(180,230,255,.8)'; rr(-17, -22, 26, 14, 6); ctx.fill();
+      ctx.strokeStyle = '#ff9f43'; ctx.lineWidth = 3; rr(-17, -22, 26, 14, 6); ctx.stroke();
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(10, -10); ctx.lineTo(14, -10); ctx.lineTo(14, -38); ctx.stroke();
+      circ(-9, -15, 3.5, '#33242c'); circ(2, -15, 2.5, '#33242c');
       break;
-    case 'pika':
-      ctx.strokeStyle = '#d9a400'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(18, 12); ctx.lineTo(30, 2); ctx.lineTo(24, -6); ctx.lineTo(38, -20); ctx.stroke();
-      ell(0, 9, 22, 19, '#ffd93b');
-      ctx.fillStyle = '#ffd93b'; ctx.beginPath(); ctx.moveTo(-14, -12); ctx.lineTo(-26, -36); ctx.lineTo(-4, -18); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(4, -18); ctx.lineTo(20, -38); ctx.lineTo(14, -12); ctx.fill();
-      ctx.fillStyle = '#2b2b2b'; ctx.beginPath(); ctx.moveTo(-23, -30); ctx.lineTo(-26, -36); ctx.lineTo(-17, -27); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(16, -32); ctx.lineTo(20, -38); ctx.lineTo(18.5, -27); ctx.fill();
-      circ(-2, -5, 17, '#ffd93b');
-      circ(-15, 1, 5, '#ff5a5a'); circ(11, 1, 5, '#ff5a5a');
-      ell(-10, 27, 6, 4, '#e6be20'); ell(8, 27, 6, 4, '#e6be20');
-      face(-2, -6, .7, 'mad');
-      if (Math.sin(clock * 9 + z.ph) > .7) {
-        ctx.strokeStyle = '#fff36b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-24, -2); ctx.lineTo(-30, -8); ctx.lineTo(-27, -2); ctx.lineTo(-34, -6); ctx.stroke();
-      }
+    case 'zap':
+      ctx.fillStyle = '#ffd93b';
+      for (let i = 0; i < 5; i++) { const a = -2.6 + i * .5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 12, -14 + Math.sin(a) * 12); ctx.lineTo(Math.cos(a) * 28, -14 + Math.sin(a) * 28); ctx.lineTo(Math.cos(a + .25) * 14, -14 + Math.sin(a + .25) * 14); ctx.fill(); }
+      zombie(clock, z, { skin: '#b6e0a8', shirt: '#ffd93b', pants: '#4a4a6a' });
+      ctx.strokeStyle = '#f7c600'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-4, 4); ctx.lineTo(2, 9); ctx.lineTo(-3, 11); ctx.lineTo(3, 17); ctx.stroke();
+      if (Math.sin(clock * 9 + z.ph) > .6) { ctx.strokeStyle = '#fff36b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-26, -24); ctx.lineTo(-32, -30); ctx.lineTo(-28, -24); ctx.lineTo(-36, -28); ctx.stroke(); }
       break;
-    case 'geo':
-      circ(-24, 4 + sw * 3, 10, '#8a8f98'); circ(24, 4 - sw * 3, 10, '#8a8f98');
-      circ(-28, 2 + sw * 3, 4, '#a3a9b2'); circ(28, 2 - sw * 3, 4, '#a3a9b2');
-      circ(0, 4, 25, '#9aa0aa'); circ(-9, -8, 5, '#b4bac4'); circ(11, 13, 4, '#868c96'); circ(13, -12, 3, '#868c96');
-      face(0, 4, .9, 'mad');
+    case 'bucket':
+      zombie(clock, z, { skin: '#a8d8a0', shirt: '#9b7a5a', pants: '#5d6f9a' });
+      ctx.fillStyle = '#aab3bd'; ctx.beginPath(); ctx.moveTo(-19, -18); ctx.lineTo(19, -18); ctx.lineTo(15, -46); ctx.lineTo(-15, -46); ctx.fill();
+      ctx.fillStyle = '#c9d1d9'; rr(-21, -22, 42, 7, 3); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(-10, -42, 4, 18);
+      ctx.strokeStyle = '#8a929c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -40, 14, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
       break;
-    case 'gastly': {
-      const pul = Math.sin(clock * 4 + z.ph) * 3;
-      ctx.globalAlpha *= .45; circ(0, 0, 34 + pul, '#b48ae8'); circ(-12, 10, 18, '#c7a3f2'); circ(14, -10, 16, '#c7a3f2'); ctx.globalAlpha /= .45;
-      circ(0, 0, 22, '#3b2a55');
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(-3, 0); ctx.lineTo(-12, 4); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(14, -4); ctx.lineTo(3, 0); ctx.lineTo(12, 4); ctx.fill();
-      circ(-8, 0, 2, '#33242c'); circ(8, 0, 2, '#33242c');
-      ctx.fillStyle = '#ff9ab6'; ctx.beginPath(); ctx.arc(0, 9, 6, 0, Math.PI); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.fillRect(-4, 9, 2, 2.5); ctx.fillRect(2, 9, 2, 2.5);
+    case 'spirit': {
+      const pul = Math.sin(clock * 4 + z.ph) * 2;
+      ctx.globalAlpha *= .8;
+      ctx.fillStyle = '#e9e0ff'; ctx.beginPath(); ctx.moveTo(-20, -10);
+      ctx.quadraticCurveTo(-22, 30, -14, 28 + pul); ctx.lineTo(-8, 22); ctx.lineTo(-2, 30 - pul); ctx.lineTo(4, 22); ctx.lineTo(10, 30 + pul); ctx.lineTo(16, 22);
+      ctx.quadraticCurveTo(22, 0, 20, -10); ctx.fill();
+      circ(0, -14, 20, '#e9e0ff'); ell(-22, 2, 9, 5, '#e9e0ff', .4); ell(-26, 8, 8, 5, '#e9e0ff', .2);
+      ctx.globalAlpha /= .8;
+      zFace(0, -14, 1, true);
       break;
     }
-    case 'snor':
-      ell(0, 8, 28, 26, '#3f6f78'); ell(0, 14, 19, 17, '#f0e6c8');
-      ctx.fillStyle = '#3f6f78';
-      ctx.beginPath(); ctx.moveTo(-18, -18); ctx.lineTo(-14, -30); ctx.lineTo(-8, -20); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(18, -18); ctx.lineTo(14, -30); ctx.lineTo(8, -20); ctx.fill();
-      circ(0, -6, 20, '#3f6f78'); ell(0, -1, 15, 11, '#f0e6c8');
-      face(0, -5, .8, 'sleep');
-      ctx.fillStyle = '#fff'; ctx.fillRect(-6, 3, 3, 3); ctx.fillRect(3, 3, 3, 3);
-      ell(-22, 22, 9, 7, '#f0e6c8'); ell(22, 22, 9, 7, '#f0e6c8');
-      ell(-26, 4, 7, 10, '#3f6f78', .3); ell(26, 4, 7, 10, '#3f6f78', -.3);
-      if (!opts.icon) txt('Z', 22, -30 - (clock * 10 % 10), 10, '#fff', 'center', '800');
+    case 'giant':
+      zombie(clock, z, { skin: '#8fc489', shirt: '#7a4a8a', pants: '#3f4f6a', big: true });
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(-14, -30); ctx.lineTo(-14, -44); ctx.lineTo(-7, -36); ctx.lineTo(0, -48); ctx.lineTo(7, -36); ctx.lineTo(14, -44); ctx.lineTo(14, -30); ctx.fill();
+      circ(0, -40, 2.5, '#ff5a7a'); circ(-10, -34, 2, '#4aa8ff'); circ(10, -34, 2, '#4aa8ff');
       break;
   }
   ctx.globalAlpha = 1;
   if (z.slow > 0) { ctx.fillStyle = 'rgba(143,211,255,.35)'; ctx.beginPath(); ctx.arc(0, 4, 32, 0, 6.3); ctx.fill(); }
   ctx.restore();
   if (!opts.icon && z.hp < ENEMIES[z.k].hp) {
-    const top = z.k === 'snor' ? 64 : 44;
+    const top = z.k === 'giant' ? 64 : 44;
     ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(z.x - 20, z.y - top, 40, 5, 2.5); ctx.fill();
     ctx.fillStyle = '#ff6b9a'; rr(z.x - 20, z.y - top, 40 * Math.max(0, z.hp / ENEMIES[z.k].hp), 5, 2.5); ctx.fill();
   }
@@ -410,13 +414,13 @@ function pop(x, y, t, col) { S.pops.push({ x, y, t, col, l: 1.1 }); }
 function spawnEnemy(k) {
   const r = Math.floor(Math.random() * ROWS);
   S.zs.push({ k, r, x: W + 30 + Math.random() * 20, y: rowY(r) + 4, hp: ENEMIES[k].hp, eat: false, slow: 0, flash: 0, ph: Math.random() * 6, effT: 0, push: 0 });
-  if (!SAVE.dex[k]) { SAVE.dex[k] = 1; save(); G.toast = { t: '新的寶可夢出現了：' + ENEMIES[k].n + '！', l: 3 }; }
+  if (!SAVE.dex[k]) { SAVE.dex[k] = 1; save(); G.toast = { t: '新的殭屍出現了：' + ENEMIES[k].n + '！', l: 3 }; }
 }
 function pickEnemy() {
   const lv = LEVELS[G.lv], w = lv.pool.filter(p => S.t >= p[2]);
   let tot = w.reduce((a, b) => a + b[1], 0), r = Math.random() * tot;
   for (const [k, v] of w) { if ((r -= v) < 0) return k; }
-  return 'rat';
+  return 'basic';
 }
 function hurt(z, d, type) {
   let m = type ? eff(type, ENEMIES[z.k].type) : 1;
@@ -434,17 +438,17 @@ function update(dt) {
   // 生成敵人
   if (S.t < lv.len) {
     S.spT -= dt;
-    if (S.spT <= 0) { spawnEnemy(S.t < 18 ? 'rat' : pickEnemy()); S.spT = Math.max(2.2, 9 - S.t / 18) * lv.diff * (.8 + Math.random() * .4); }
+    if (S.spT <= 0) { spawnEnemy(S.t < 18 ? 'basic' : pickEnemy()); S.spT = Math.max(2.2, 9 - S.t / 18) * lv.diff * (.8 + Math.random() * .4); }
     if (S.waves.length && S.t >= S.waves[0]) {
       S.waves.shift(); const last = !S.waves.length;
       S.queue = 5 + G.lv * 2 + (last ? 3 : 0); S.banner = 3.2;
-      S.bannerTxt = last ? '最後一波！' : '一大波野生寶可夢來襲！'; SFX.wave();
+      S.bannerTxt = last ? '最後一波！' : '一大波殭屍來襲！'; SFX.wave();
       if (last) { S.finalWave = true; S.bossLeft = lv.boss; }
     }
   }
   if (S.queue > 0) {
     S.qT -= dt;
-    if (S.qT <= 0) { S.queue--; S.qT = .5; spawnEnemy(S.bossLeft > 0 && S.queue < 3 ? (S.bossLeft--, 'snor') : pickEnemy()); }
+    if (S.qT <= 0) { S.queue--; S.qT = .5; spawnEnemy(S.bossLeft > 0 && S.queue < 3 ? (S.bossLeft--, 'giant') : pickEnemy()); }
   }
   if (S.banner > 0) S.banner -= dt;
 
@@ -468,8 +472,8 @@ function update(dt) {
       addFx(cx, cy, '#ff6b88', 40, 260, 6); addFx(cx, cy, '#ffd23f', 25, 200, 5); SFX.boom(); p.dead = true; G.shake = .35;
     } else if (p.k === 'mine') {
       if (!p.armed && p.t >= 8) { p.armed = true; addFx(cx, cy + 20, '#c9a06a', 8, 80); }
-      if (p.armed && S.zs.some(z => z.r === p.r && z.k !== 'gastly' && Math.abs(z.x - cx) < 40)) {
-        for (const z of S.zs) if (z.r === p.r && z.k !== 'gastly' && Math.abs(z.x - cx) < 70) hurt(z, 1000);
+      if (p.armed && S.zs.some(z => z.r === p.r && z.k !== 'spirit' && Math.abs(z.x - cx) < 40)) {
+        for (const z of S.zs) if (z.r === p.r && z.k !== 'spirit' && Math.abs(z.x - cx) < 70) hurt(z, 1000);
         addFx(cx, cy, '#ffb347', 35, 240, 6); SFX.boom(); p.dead = true; G.shake = .25;
       }
     }
@@ -482,19 +486,19 @@ function update(dt) {
       if (b.dead || z.r !== b.r || Math.abs(z.x - b.x) > 22) continue;
       hurt(z, b.dmg, b.type); b.dead = true; SFX.hit();
       if (b.k === 'ice') z.slow = 3.5;
-      if (b.k === 'water' && z.k !== 'snor') z.push = 14;
+      if (b.k === 'water' && z.k !== 'giant') z.push = 14;
       if (b.k === 'fire') { for (const o of S.zs) if (o !== z && o.r === z.r && Math.abs(o.x - z.x) < 60) hurt(o, b.dmg * .5, 'fire'); addFx(b.x, b.y, '#ffb347', 8, 120); }
       addFx(b.x, b.y, { pea: '#9be15d', water: '#9fd4ff', fire: '#ff7a3d', ice: '#cff3ff' }[b.k], 5, 90, 3);
     }
     if (b.x > W + 20) b.dead = true;
   }
 
-  // 寶可夢
+  // 殭屍
   for (const z of S.zs) {
     const d = ENEMIES[z.k]; z.flash -= dt; z.slow -= dt; z.effT -= dt;
     if (z.push > 0) { const m = Math.min(z.push, 120 * dt); z.x += m; z.push -= m; }
     let tgt = null;
-    if (z.k !== 'gastly') {
+    if (z.k !== 'spirit') {
       for (const p of S.plants) {
         if (p.r !== z.r || p.dead || (p.k === 'mine' && !p.armed)) continue;
         const cx = colX(p.c);
@@ -582,19 +586,19 @@ function drawTitle() {
   drawBackground('day', G.clock);
   const c = G.clock;
   for (let i = 0; i < 5; i++) {
-    const k = ['rat', 'pidgey', 'pika', 'charm', 'oddish'][i];
+    const k = ['basic', 'balloon', 'zap', 'torch', 'pot'][i];
     drawEnemy({ k, x: W + 60 - ((c * 40 + i * 210) % (W + 160)), y: T + 40 + i * 100, ph: i, hp: 1, eat: false, slow: 0, flash: 0 }, c, { icon: true });
   }
   ['sun', 'pea', 'nut', 'fire', 'ice'].forEach((k, i) => drawPlant(k, colX(0), rowY(i) + 4, 1, { r: i, c: 0, sq: 0, t: 0, hp: 9999, armed: true }, c));
   ctx.fillStyle = 'rgba(255,243,248,.72)'; ctx.fillRect(0, 0, W, H);
   const b = Math.sin(c * 2) * 4;
   txt('可愛花園保衛戰', W / 2, 150 + b, 64, '#ff6fa5', 'center', '900', '#fff');
-  txt('～ 野生寶可夢來襲！ ～', W / 2, 225, 32, '#8a5fd1', 'center', '800', '#fff');
+  txt('～ 呆萌殭屍來襲！ ～', W / 2, 225, 32, '#8a5fd1', 'center', '800', '#fff');
   drawPlant('sun', W / 2 - 170, 330, 1.4, { r: 0, c: 0, sq: 0, t: 0, hp: 1 }, c);
-  drawEnemy({ k: 'pika', x: W / 2 + 170, y: 330, ph: 0, hp: 1, eat: false, slow: 0, flash: 0 }, c, { icon: true, scale: 1.4 });
+  drawEnemy({ k: 'zap', x: W / 2 + 170, y: 330, ph: 0, hp: 1, eat: false, slow: 0, flash: 0 }, c, { icon: true, scale: 1.4 });
   txt('VS', W / 2, 330, 46, '#ffb347', 'center', '900', '#fff');
   button(W / 2 - 120, 420, 240, 70, '開始冒險', () => { G.screen = 'map'; }, { size: 30 });
-  button(W / 2 - 230, 510, 140, 52, '寶可夢圖鑑', () => { G.screen = 'dex'; G.dexFrom = 'title'; }, { bg: '#a68cf0', size: 20 });
+  button(W / 2 - 230, 510, 140, 52, '殭屍圖鑑', () => { G.screen = 'dex'; G.dexFrom = 'title'; }, { bg: '#a68cf0', size: 20 });
   button(W / 2 + 90, 510, 140, 52, SAVE.mute ? '音效：關' : '音效：開', () => { SAVE.mute = !SAVE.mute; save(); }, { bg: '#7cc8ff', size: 20 });
 }
 
@@ -623,7 +627,7 @@ function drawMap() {
     if (open) G.btns.push({ x: x - 48, y: y - 48, w: 96, h: 96, fn: () => { G.screen = 'intro'; G.introLv = i; } });
   });
   button(20, 530, 120, 50, '← 標題', () => { G.screen = 'title'; }, { bg: '#c3a4f7', size: 20 });
-  button(W - 160, 530, 140, 50, '寶可夢圖鑑', () => { G.screen = 'dex'; G.dexFrom = 'map'; }, { bg: '#a68cf0', size: 20 });
+  button(W - 160, 530, 140, 50, '殭屍圖鑑', () => { G.screen = 'dex'; G.dexFrom = 'map'; }, { bg: '#a68cf0', size: 20 });
 }
 
 // ---------------- 畫面：關卡介紹 ----------------
@@ -636,7 +640,7 @@ function drawIntro() {
   const prev = i ? LEVELS[i - 1].plants : [];
   const newP = lv.plants.filter(p => !prev.includes(p));
   const prevE = new Set(); for (let j = 0; j < i; j++) LEVELS[j].pool.forEach(p => prevE.add(p[0]));
-  const allE = lv.pool.map(p => p[0]).concat(lv.boss ? ['snor'] : []);
+  const allE = lv.pool.map(p => p[0]).concat(lv.boss ? ['giant'] : []);
   const newE = allE.filter(e => !prevE.has(e));
   txt('本關夥伴', 170, 145, 20, '#5a3d4f', 'left', '800');
   const rowX = (n, j) => W / 2 + (j - (n - 1) / 2) * Math.min(82, 680 / n);
@@ -648,18 +652,18 @@ function drawIntro() {
     txt(PLANTS[k].n, x, y + 36, 11, '#5a3d4f', 'center', '700');
     if (newP.includes(k)) txt('NEW', x + 22, y - 34, 12, '#ff5a7a', 'center', '900', '#fff');
   });
-  txt('會出現的野生寶可夢', 170, 290, 20, '#5a3d4f', 'left', '800');
+  txt('會出現的殭屍', 170, 290, 20, '#5a3d4f', 'left', '800');
   allE.forEach((k, j) => {
     const x = rowX(allE.length, j), y = 360;
     ctx.fillStyle = newE.includes(k) ? '#efe6ff' : '#fff'; rr(x - 35, y - 44, 70, 100, 14); ctx.fill();
     ctx.strokeStyle = newE.includes(k) ? '#a68cf0' : '#f6c4d8'; ctx.lineWidth = 3; ctx.stroke();
-    drawEnemy({ k, x, y: y - 6, ph: j, hp: 1, eat: false, slow: 0, flash: 0 }, G.clock, { icon: true, scale: k === 'snor' ? .38 : .62 });
+    drawEnemy({ k, x, y: y - 6, ph: j, hp: 1, eat: false, slow: 0, flash: 0 }, G.clock, { icon: true, scale: k === 'giant' ? .38 : .62 });
     txt(ENEMIES[k].n, x, y + 30, 12, '#5a3d4f', 'center', '700');
     typeBadge(ENEMIES[k].type, x, y + 46);
     if (newE.includes(k)) txt('NEW', x + 22, y - 38, 12, '#8a5fd1', 'center', '900', '#fff');
   });
-  const tip = ['點擊天上掉下的糖果收集；先種向日葵寶寶，再種豆豆射手！', '水泡射手剋制小火龍；土豆地雷很便宜，但要等它埋好喔。',
-    '傑尼龜殼很硬，用豆豆射手（草）打牠效果絕佳！', '晚上糖果比較少，多種向日葵。鬼斯會穿過植物，地雷炸不到牠！', '卡比獸來了！把炸彈留給牠，冰凍也能拖慢牠。'][i];
+  const tip = ['點擊天上掉下的糖果收集；先種向日葵寶寶，再種豆豆射手！', '水泡射手剋制火把殭屍；土豆地雷很便宜，但要等它埋好喔。',
+    '潛水殭屍很耐打，用豆豆射手（草）打牠效果絕佳！', '晚上糖果比較少，多種向日葵。幽靈殭屍會穿過植物，地雷炸不到牠！', '殭屍王來了！把炸彈留給牠，冰凍也能拖慢牠。'][i];
   txt('💡 ' + tip, W / 2, 448, 16, '#7a5a6a', 'center', '700');
   button(W / 2 - 230, 476, 180, 58, '返回', () => { G.screen = 'map'; }, { bg: '#c3a4f7' });
   button(W / 2 + 50, 476, 180, 58, '出發！', () => { startLevel(i); });
@@ -670,7 +674,7 @@ function drawDex() {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#efe6ff'); g.addColorStop(1, '#ffe6f1');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   const seen = DEX_ORDER.filter(k => SAVE.dex[k]).length;
-  txt('寶可夢圖鑑', W / 2, 46, 36, '#8a5fd1', 'center', '900', '#fff');
+  txt('殭屍圖鑑', W / 2, 46, 36, '#8a5fd1', 'center', '900', '#fff');
   txt('已遇見 ' + seen + ' / ' + DEX_ORDER.length, W / 2, 82, 16, '#7a5a6a', 'center', '700');
   DEX_ORDER.forEach((k, i) => {
     const col = i % 3, row = Math.floor(i / 3), x = 40 + col * 300, y = 104 + row * 138;
@@ -678,7 +682,7 @@ function drawDex() {
     ctx.fillStyle = '#fff'; rr(x, y, 280, 126, 18); ctx.fill(); ctx.strokeStyle = has ? TYPES[e.type][1] : '#ddd'; ctx.lineWidth = 3; ctx.stroke();
     ctx.save();
     if (!has) ctx.filter = 'brightness(0) opacity(.25)';
-    drawEnemy({ k, x: x + 56, y: y + 66, ph: i, hp: 1, eat: false, slow: 0, flash: 0 }, G.clock, { icon: true, scale: k === 'snor' ? .62 : 1 });
+    drawEnemy({ k, x: x + 56, y: y + 66, ph: i, hp: 1, eat: false, slow: 0, flash: 0 }, G.clock, { icon: true, scale: k === 'giant' ? .62 : 1 });
     ctx.restore();
     txt('No.' + String(i + 1).padStart(3, '0'), x + 116, y + 22, 12, '#b0a0aa', 'left', '700');
     txt(has ? e.n : '？？？', x + 116, y + 44, 20, '#5a3d4f', 'left', '900');
@@ -786,7 +790,7 @@ function drawPlay() {
   ctx.fillStyle = '#fff'; rr(px, 40, pw, 14, 7); ctx.fill();
   const pr = Math.min(1, S.t / lv.len); ctx.fillStyle = '#ff8fb8'; rr(px, 40, Math.max(14, pw * pr), 14, 7); ctx.fill();
   lv.waves.forEach(t => { const fx = px + pw * t / lv.len; ctx.fillStyle = '#d1568a'; ctx.fillRect(fx - 1, 34, 2, 20); ctx.beginPath(); ctx.moveTo(fx, 34); ctx.lineTo(fx + 9, 38); ctx.lineTo(fx, 42); ctx.fill(); });
-  drawEnemy({ k: 'rat', x: px + pw * pr, y: 66, ph: 0, hp: 1, eat: false, slow: 0, flash: 0 }, c, { icon: true, scale: .4 });
+  drawEnemy({ k: 'basic', x: px + pw * pr, y: 66, ph: 0, hp: 1, eat: false, slow: 0, flash: 0 }, c, { icon: true, scale: .4 });
   // 暫停、加速
   const bx = W - 92;
   button(bx, 14, 38, 34, 'II', () => { S.paused = true; SFX.click(); }, { size: 16, bg: '#a68cf0' });
@@ -796,7 +800,7 @@ function drawPlay() {
 
   // 提示
   if (S.hintT < 30 && G.lv === 0) {
-    const msg = S.hintT < 10 ? '點擊掉下來的糖果 ✨ 收集資源！' : S.hintT < 20 ? '點上方卡片，再點草地種下夥伴！' : '寶可夢靠近時，掃地機器人會幫你擋一次！';
+    const msg = S.hintT < 10 ? '點擊掉下來的糖果 ✨ 收集資源！' : S.hintT < 20 ? '點上方卡片，再點草地種下夥伴！' : '殭屍靠近時，掃地機器人會幫你擋一次！';
     ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(W / 2 - 220, H - 44, 440, 34, 17); ctx.fill();
     txt(msg, W / 2, H - 27, 17, '#d1568a', 'center', '800');
   }
@@ -830,16 +834,16 @@ function drawResult() {
       txt('獲得新夥伴！', W / 2, 290, 22, '#c47a00', 'center', '900');
       r.newPlant.forEach((k, i) => { const x = W / 2 + (i - (r.newPlant.length - 1) / 2) * 140; drawPlant(k, x, 342, 1, null, G.clock); txt(PLANTS[k].n, x, 388, 16, '#5a3d4f', 'center', '800'); });
     } else if (G.lv === LEVELS.length - 1) {
-      txt('恭喜通過冠軍之路！你是花園大師！', W / 2, 320, 22, '#8a5fd1', 'center', '900');
-      drawEnemy({ k: 'snor', x: W / 2, y: 370, ph: 0, hp: 1, eat: false, slow: 0, flash: 0 }, G.clock, { icon: true, scale: .6 });
+      txt('恭喜通過殭屍王之路！你是花園大師！', W / 2, 320, 22, '#8a5fd1', 'center', '900');
+      drawEnemy({ k: 'giant', x: W / 2, y: 370, ph: 0, hp: 1, eat: false, slow: 0, flash: 0 }, G.clock, { icon: true, scale: .6 });
     } else txt('剩下的掃地機器人越多，星星越多喔', W / 2, 320, 18, '#7a5a6a', 'center', '700');
     if (G.lv < LEVELS.length - 1) button(W / 2 + 20, 420, 200, 58, '下一關', () => { G.screen = 'intro'; G.introLv = G.lv + 1; S = null; });
     else button(W / 2 + 20, 420, 200, 58, '再玩一次', () => startLevel(G.lv));
     button(W / 2 - 220, 420, 200, 58, '回到地圖', () => { G.screen = 'map'; S = null; }, { bg: '#c3a4f7' });
   } else {
     txt('花園被攻陷了…', W / 2, 160, 44, '#8a5fd1', 'center', '900');
-    drawEnemy({ k: S.loser || 'rat', x: W / 2, y: 280, ph: 0, hp: 1, eat: true, slow: 0, flash: 0 }, G.clock, { icon: true, scale: S.loser === 'snor' ? .9 : 1.6 });
-    txt('寶可夢們把花園的點心吃光光了！', W / 2, 360, 18, '#7a5a6a', 'center', '700');
+    drawEnemy({ k: S.loser || 'basic', x: W / 2, y: 280, ph: 0, hp: 1, eat: true, slow: 0, flash: 0 }, G.clock, { icon: true, scale: S.loser === 'giant' ? .9 : 1.6 });
+    txt('殭屍們把花園的點心吃光光了！', W / 2, 360, 18, '#7a5a6a', 'center', '700');
     button(W / 2 + 20, 420, 200, 58, '再試一次', () => startLevel(G.lv));
     button(W / 2 - 220, 420, 200, 58, '回到地圖', () => { G.screen = 'map'; S = null; }, { bg: '#c3a4f7' });
   }
