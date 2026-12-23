@@ -1,5 +1,5 @@
 'use strict';
-const G = { scr: 'title', t: 0, btns: [], mx: -9, my: -9, down: null, fade: null, dexTab: 0, from: 'title', toast: null, ask: false };
+const G = { scr: 'title', t: 0, btns: [], mx: -9, my: -9, down: null, fade: null, dexTab: 0, dexSel: [0, 0], dexLv: 1, dexAct: 0, from: 'title', toast: null, ask: false };
 let S = null;
 const cellX = c => c * CELL + CELL / 2, cellY = r => r * CELL + CELL / 2;
 
@@ -51,7 +51,7 @@ function feed(f, dmg, fl) {
   if (F.armor) dmg = Math.max(dmg * .25, dmg - F.armor);
   f.hp -= dmg * (love ? 1.5 : 1); f.hit = .12; f.love = love ? .4 : f.love;
   if (f.hp <= 0) {
-    const g = Math.max(1, Math.round(F.gold * S.d.sugar)); S.sugar += g; pop(f.x, f.y - 30, '+' + g, '#fff'); sfx('full');
+    const g = Math.max(1, Math.round(F.gold * S.d.sugar)); S.sugar += g; pop(f.x, f.y - 30, '+' + g, '#fff'); sfx('full'); SAVE.fed[f.k] = (SAVE.fed[f.k] || 0) + 1;
     S.fx.push({ kind: 'sleep', k: f.k, x: f.x, y: f.y, l: 1.1, m: 1.1, left: f.left, vx: 0, vy: 0 });
     if (F.split) { spawn('mini', Math.max(0, f.d - 14)); spawn('mini', f.d + 10); }
   }
@@ -111,7 +111,7 @@ function stepFx(dt) {
 }
 function end(win) {
   S.overT = 0; S.sel = S.pick = null; const st = !win ? 0 : S.cake === S.cakeMax ? 3 : S.cake >= S.cakeMax / 2 ? 2 : 1;
-  S.over = { win, st, unlock: null }; sfx(win ? 'win' : 'lose'); if (!win) return;
+  S.over = { win, st, unlock: null }; sfx(win ? 'win' : 'lose'); save(); if (!win) return;
   if (S.lv + 1 > SAVE.cleared) { SAVE.cleared = S.lv + 1; if (S.lv + 1 < LEVELS.length && UNLOCK[S.lv + 1] > UNLOCK[S.lv]) S.over.unlock = T_ORDER[UNLOCK[S.lv + 1] - 1]; }
   const m = SAVE.stars[S.diff] = SAVE.stars[S.diff] || {}; m[S.lv] = Math.max(m[S.lv] || 0, st); save();
 }

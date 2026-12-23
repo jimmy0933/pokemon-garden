@@ -60,7 +60,7 @@ const CUSTOM = [
   { k: 'cake', n: '蛋糕片數', v: [1, 3, 5, 10, 15, 20, 30], f: v => v + ' 片' }
 ];
 
-let SAVE = { cleared: 0, stars: {}, dex: {}, diff: 'normal', custom: { hp: 1, sp: 1, sugar: 1, cake: 10 }, music: 2, sfx: 2, shake: true };
+let SAVE = { cleared: 0, stars: {}, dex: {}, fed: {}, diff: 'normal', custom: { hp: 1, sp: 1, sugar: 1, cake: 10 }, music: 2, sfx: 2, shake: true };
 try { const s = JSON.parse(localStorage.getItem('nightsnack_v1') || 'null'); if (s) SAVE = Object.assign(SAVE, s); } catch (e) {}
 function save() { try { localStorage.setItem('nightsnack_v1', JSON.stringify(SAVE)); } catch (e) {} }
 const diffNow = () => SAVE.diff === 'custom' ? SAVE.custom : DIFFS[SAVE.diff];
@@ -108,3 +108,16 @@ function music() {
     MUS.next += .23; MUS.i++;
   }
 }
+
+// ---------- 圖鑑小故事 ----------
+const STORY = {
+  pudding: '凌晨三點才睡飽的布丁。走路會抖，丟焦糖卻從來沒失手過。', jar: '戴著老花眼鏡的糖罐，記得鎮上每個人愛吃幾匙糖。',
+  ice: '藍莓哥哥和草莓弟弟共用一支甜筒，每天都在吵誰先融化。', popcorn: '一興奮就停不下來，講話和爆米花一樣又快又多。',
+  cotton: '輕到要綁在棒子上才不會飄走，打個噴嚏就能吹倒一排客人。', mochi: '看起來軟綿綿，其實是鎮上力氣最大的搗麻糬冠軍。',
+  soda: '心情好的時候會冒泡泡，泡泡會自己找下一位客人。', candle: '每天都是牠的生日。有牠在旁邊，大家做事都特別起勁。',
+  cap: '睡帽上的星星每晚會少一顆，牠還沒發現是自己吃掉的。', slipper: '左腳叫蹦蹦，右腳叫跳跳。牠一直以為是拖鞋自己在跑。',
+  blanket: '從去年冬天就沒離開過這條棉被，口袋裡還藏著餅乾。', pillow: '抱著枕頭才敢出門，枕頭裡塞滿了牠存的宵夜。',
+  twins: '連夢遊都捨不得離開上下鋪，每晚猜拳決定誰睡上面。', mini: '抱著小熊到處跑，睡前一定要聽完三個故事。',
+  bubble: '夢太大裝不下，就變成泡泡跑出來了，碰到檸檬會打嗝。', clock: '鬧鐘永遠快五分鐘，所以牠總是覺得自己遲到了。',
+  boss: '夢裡在參加吃到飽大賽，已經連續衛冕一百個晚上。'
+};
