@@ -22,7 +22,7 @@ const towersFor = lv => T_ORDER.slice(0, UNLOCK[lv]);
 function startLevel(lv) {
   const d = Object.assign({}, diffNow()), taken = roadCells(lv); LEVELS[lv].block.forEach(b => taken.add(b.join(',')));
   S = { lv, d, diff: SAVE.diff, t: 0, path: buildPath(lv), taken, sugar: Math.round((170 + lv * 12) * d.sugar), cake: d.cake, cakeMax: d.cake, wave: 0, waves: LEVELS[lv].waves,
-    next: 14, queue: [], qT: 0, tw: [], fo: [], sh: [], fx: [], pops: [], pick: null, drag: false, sel: null, speed: 1, paused: false, over: null, overT: 0, tip: 9, banner: null, shake: 0, bite: 0 };
+    next: 14, queue: [], qT: 0, tw: [], fo: [], sh: [], fx: [], pops: [], pick: null, drag: null, vs: null, sel: null, speed: 1, paused: false, over: null, overT: 0, tip: 9, banner: null, shake: 0, bite: 0 };
   G.scr = 'play';
 }
 function waveList(lv, w) {
@@ -40,9 +40,9 @@ function callWave() {
   S.queue = waveList(S.lv, S.wave); S.wave++; S.qT = 0; S.next = 0; S.banner = { t: 0, s: S.wave === S.waves ? '最後一波！' : '第 ' + S.wave + ' 波' }; sfx('wave');
 }
 function spawn(k, d) {
-  const F = FOES[k], hp = F.hp * S.d.hp * (1 + (S.wave - 1) * .1 + S.lv * .06);
+  const F = FOES[k], hp = F.hp * S.d.hp * (S.vs ? vsHp(S.vs) : 1 + (S.wave - 1) * .1 + S.lv * .06);
   S.fo.push({ k, d: d || 0, hp, max: hp, slow: 0, t: Math.random() * 9, hit: 0, left: false, x: -99, y: -99, off: (Math.random() - .5) * 12 });
-  if (!SAVE.dex[k]) { SAVE.dex[k] = 1; save(); G.toast = { k, t: 3 }; }
+  if (!S.vs && !SAVE.dex[k]) { SAVE.dex[k] = 1; save(); G.toast = { k, t: 3 }; }
 }
 function pop(x, y, s, c) { S.pops.push({ x, y, s, c, l: 1 }); }
 function burst(x, y, c, n, v) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, q = v * (.4 + Math.random()); S.fx.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, l: .5, m: .5, c, r: 2 + Math.random() * 4 }); } }
@@ -51,7 +51,7 @@ function feed(f, dmg, fl) {
   if (F.armor) dmg = Math.max(dmg * .25, dmg - F.armor);
   f.hp -= dmg * (love ? 1.5 : 1); f.hit = .12; f.love = love ? .4 : f.love;
   if (f.hp <= 0) {
-    const g = Math.max(1, Math.round(F.gold * S.d.sugar)); S.sugar += g; pop(f.x, f.y - 30, '+' + g, '#fff'); sfx('full'); SAVE.fed[f.k] = (SAVE.fed[f.k] || 0) + 1;
+    const g = Math.max(1, Math.round(F.gold * S.d.sugar * (S.vs ? VT.gold : 1))); S.sugar += g; pop(f.x, f.y - 30, '+' + g, '#fff'); sfx('full'); if (S.vs) S.vs.fed++; else SAVE.fed[f.k] = (SAVE.fed[f.k] || 0) + 1;
     S.fx.push({ kind: 'sleep', k: f.k, x: f.x, y: f.y, l: 1.1, m: 1.1, left: f.left, vx: 0, vy: 0 });
     if (F.split) { spawn('mini', Math.max(0, f.d - 14)); spawn('mini', f.d + 10); }
   }
@@ -72,12 +72,13 @@ function step(dt) {
   if (S.over) { S.overT += dt; stepFx(dt); return; }
   S.t += dt; S.tip -= dt; if (S.shake > 0) S.shake -= dt; if (S.bite > 0) S.bite -= dt; if (S.banner && (S.banner.t += dt) > 2) S.banner = null;
   // 波次
-  if (S.queue.length) { S.qT -= dt; if (S.qT <= 0) { const k = S.queue.shift(); spawn(k); S.qT = (k === 'boss' ? 2.2 : Math.max(.55, 1.15 - S.lv * .04)) / S.d.sp; if (!S.queue.length) S.next = 16; } }
+  if (S.vs) vsStep(dt);
+  else if (S.queue.length) { S.qT -= dt; if (S.qT <= 0) { const k = S.queue.shift(); spawn(k); S.qT = (k === 'boss' ? 2.2 : Math.max(.55, 1.15 - S.lv * .04)) / S.d.sp; if (!S.queue.length) S.next = 16; } }
   else if (S.wave < S.waves) { S.next -= dt; if (!S.fo.length && S.wave > 0) S.next = Math.min(S.next, 5); if (S.next <= 0) callWave(); }
   // 殭屍
   for (const f of S.fo) {
     const F = FOES[f.k]; f.t += dt; f.hit -= dt; f.slow -= dt; f.love -= dt;
-    let v = F.sp * S.d.sp * (f.slow > 0 ? .5 : 1);
+    let v = F.sp * S.d.sp * (f.slow > 0 ? .5 : 1) * (S.vs && S.vs.dash > 0 ? 1.55 : 1);
     if (!F.haste && S.fo.some(o => FOES[o.k].haste && o.hp > 0 && Math.hypot(o.x - f.x, o.y - f.y) < 95)) v *= 1.4;
     if (f.push > 0) { const m = Math.min(f.push, 170 * dt); f.push -= m; f.d = Math.max(0, f.d - m); } else f.d += v * dt;
     const p = posAt(S.path, f.d); f.x = p.x; f.y = p.y + f.off; if (p.dx) f.left = p.dx < 0;
@@ -85,9 +86,9 @@ function step(dt) {
   }
   // 甜點
   for (const w of S.tw) {
-    const T = TOWERS[w.k]; w.born += dt; w.rec -= dt; if (T.boost) continue;
+    const T = TOWERS[w.k]; w.born += dt; w.rec -= dt; if (w.nap > 0) { w.nap -= dt; continue; } if (T.boost) continue;
     if (T.gain) { if (S.wave > 0 && (w.cd -= dt) <= 0) { w.cd = T.every; const g = Math.round(T.gain * [1, 1.7, 2.6][w.lv - 1] * S.d.sugar); S.sugar += g; w.rec = .2; pop(w.x, w.y - 30, '+' + g, '#fff'); } continue; }
-    let b = 1; for (const o of S.tw) if (o.k === 'candle' && Math.hypot(o.x - w.x, o.y - w.y) < rangeOf(o)) b = Math.max(b, 1 + TOWERS.candle.boost * o.lv);
+    let b = 1; for (const o of S.tw) if (o.k === 'candle' && !(o.nap > 0) && Math.hypot(o.x - w.x, o.y - w.y) < rangeOf(o)) b = Math.max(b, 1 + TOWERS.candle.boost * o.lv);
     w.boost = b > 1; w.cd -= dt * b; if (w.cd > 0) continue;
     const R = rangeOf(w), inR = S.fo.filter(f => f.hp > 0 && !f.gone && f.d > 20 && Math.hypot(f.x - w.x, f.y - w.y) < R); if (!inR.length) { w.cd = 0; continue; }
     inR.sort((a, c) => c.d - a.d); const dmg = T.dmg * LV_DMG[w.lv - 1]; w.cd = T.rate; w.rec = .2;
@@ -103,7 +104,8 @@ function step(dt) {
     b.dead = true; if (b.f.hp > 0 && !b.f.gone) { feed(b.f, b.dmg, b.T.fl); if (b.T.slow && !FOES[b.f.k].immune) b.f.slow = b.T.slow + b.lv * .4; burst(b.tx, b.ty, { pudding: '#c26f38', ice: '#8fd6f5', popcorn: '#ffeeb0' }[b.k], 4, 80); sfx('hit'); }
   }
   S.sh = S.sh.filter(b => !b.dead); S.fo = S.fo.filter(f => f.hp > 0 && !f.gone); stepFx(dt);
-  if (S.cake <= 0) { S.cake = 0; end(false); } else if (S.wave >= S.waves && !S.queue.length && !S.fo.length) end(true);
+  if (S.vs) { if (S.cake <= 0) { S.cake = 0; vsEnd('z'); } else if (S.vs.left <= 0) vsEnd('d'); }
+  else if (S.cake <= 0) { S.cake = 0; end(false); } else if (S.wave >= S.waves && !S.queue.length && !S.fo.length) end(true);
 }
 function stepFx(dt) {
   for (const f of S.fx) { f.l -= dt; f.x += f.vx * dt; f.y += f.vy * dt; } S.fx = S.fx.filter(f => f.l > 0);

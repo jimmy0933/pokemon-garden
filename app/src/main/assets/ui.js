@@ -1,18 +1,19 @@
 'use strict';
 // 版面：高度固定 600，寬度跟著手機比例延伸
 let W = 960, H = 600, K = 1, CX = 480, BX = 84, BY = 70, board = null, night = null;
-const BS = .985; // 棋盤縮放
+let BS = .985; // 棋盤縮放
 function resize() {
   const vw = innerWidth, vh = innerHeight, a = clamp(vw / vh, 1.5, 2.3); W = Math.round(H * a);
   const s = Math.min(vw / W, vh / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
   const dpr = Math.min(2.5, devicePixelRatio || 1); cv.width = Math.round(W * s * dpr); cv.height = Math.round(H * s * dpr); K = cv.width / W;
-  CX = W / 2; BX = CX - COLS * CELL * BS / 2; board = night = null; SP.clear();
+  CX = W / 2; BS = .985; BY = 70; BX = CX - COLS * CELL * BS / 2; if (S && S.vs) vsLayout(); board = night = null; SP.clear();
 }
 addEventListener('resize', resize); resize();
 function offscreen(fn) { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const o = ctx; ctx = c.getContext('2d'); ctx.setTransform(K, 0, 0, K, 0, 0); fn(); ctx = o; return c; }
 const inR = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 function hit(x, y, w, h, fn, now) { G.btns.push({ x, y, w, h, fn, now }); }
-function pressed(x, y, w, h) { return G.down && inR({ x, y, w, h }, G.down.x, G.down.y) && inR({ x, y, w, h }, G.mx, G.my); }
+const PTR = new Map(); // 每根手指各自記錄，兩個人可以同時按
+function pressed(x, y, w, h) { const b = { x, y, w, h }; for (const p of PTR.values()) if (inR(b, p.x, p.y) && inR(b, p.cx, p.cy)) return true; return false; }
 // 餅乾按鈕：平塗＋粗外框，按下會沉
 function btn(x, y, w, h, s, fn, c, o) {
   o = o || {}; const d = pressed(x, y, w, h) ? 4 : 0; box(x, y + 5, w, h, 14, INK, 5); box(x, y + d, w, h, 14, o.off ? '#cfc5d6' : c || BUTTER, 5); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 12, y + d + 5, w - 24, 3);
@@ -40,21 +41,25 @@ function drawTitle() {
   ['cap', 'slipper', 'pillow', 'clock'].forEach((k, i) => { const p = (t * 32 + i * 130) % (CX - 110); drawFoe(k, p - 20, 520, 1.35, t + i, {}); });
   T_ORDER.slice(0, 5).forEach((k, i) => drawTower(k, CX + 190 + i * Math.min(74, (W - CX - 220) / 5), 520 + i % 2 * 10, 1.25, { t: t + i }));
   drawCake(CX, 512, 1, t);
-  btn(CX - 130, 256, 260, 72, '開始營業', to('map'), BUTTER, { size: 30 });
-  btn(CX - 130, 350, 124, 54, '設定', to('set'), MINT); btn(CX + 6, 350, 124, 54, '圖鑑', to('dex'), '#f7a8c4');
-  text('目前難度：' + DIFFS[SAVE.diff].n, CX, 432, 17, '#fff', 'center', INK);
+  btn(CX - 130, 240, 260, 66, '開始營業', to('map'), BUTTER, { size: 29 });
+  btn(CX - 130, 320, 260, 54, '雙人對戰', () => go(() => { G.score = [0, 0]; G.scr = 'vs'; }), '#b79bf2', { size: 23 });
+  btn(CX - 130, 388, 124, 48, '設定', to('set'), MINT); btn(CX + 6, 388, 124, 48, '圖鑑', to('dex'), '#f7a8c4');
+  text('目前難度：' + DIFFS[SAVE.diff].n, CX, 460, 16, '#fff', 'center', INK);
 }
 
+function miniMap(i, x, y, mw, dim) {
+  const th = TH[LEVELS[i].th], s = mw / (COLS * CELL), mh = ROWS * CELL * s; ctx.save(); box(x, y, mw, mh, 8, th.bg, 4); ctx.beginPath(); ctx.rect(x, y, mw, mh); ctx.clip(); ctx.translate(x, y); ctx.scale(s, s);
+  const pts = buildPath(i).p; line(pts, th.edge, 62); line(pts, th.road, 46); if (dim) { ctx.fillStyle = 'rgba(45,27,61,.6)'; ctx.fillRect(0, 0, 900, 500); } ctx.restore(); return mh;
+}
 function drawMap() {
   drawNight(); topBar('選擇店面', 'title');
   const D = DIFFS[SAVE.diff]; btn(W - 228, 14, 210, 44, '難度：' + D.n, () => go(() => { G.from = 'map'; G.scr = 'set'; }), D.c, { size: 18, icon: ICON.gear });
   const cw = Math.min(196, (W - 80) / 5 - 12), ch = 206, x0 = CX - (cw * 5 + 48) / 2;
   LEVELS.forEach((L, i) => {
-    const x = x0 + (i % 5) * (cw + 12), y = 96 + Math.floor(i / 5) * (ch + 24), open = i <= SAVE.cleared, d = open && pressed(x, y, cw, ch) ? 4 : 0, th = TH[L.th];
+    const x = x0 + (i % 5) * (cw + 12), y = 96 + Math.floor(i / 5) * (ch + 24), open = i <= SAVE.cleared, d = open && pressed(x, y, cw, ch) ? 4 : 0;
     card(x, y + d, cw, ch, open ? CREAM : '#9d8fae');
     // 小地圖：真的關卡路線
-    const mw = cw - 24, s = mw / (COLS * CELL), mh = ROWS * CELL * s; ctx.save(); box(x + 12, y + 12 + d, mw, mh, 8, th.bg, 4); ctx.beginPath(); ctx.rect(x + 12, y + 12 + d, mw, mh); ctx.clip(); ctx.translate(x + 12, y + 12 + d); ctx.scale(s, s);
-    const pts = buildPath(i).p; line(pts, th.edge, 62); line(pts, th.road, 46); if (!open) { ctx.fillStyle = 'rgba(45,27,61,.6)'; ctx.fillRect(0, 0, 900, 500); } ctx.restore();
+    const mh = miniMap(i, x + 12, y + 12 + d, cw - 24, !open);
     if (!open) at(x + cw / 2, y + 12 + mh / 2, 1.5, () => { circ(0, 0, 18, CREAM, 4); ICON.lock(); });
     text((i + 1) + '. ' + L.n, x + cw / 2, y + mh + 36 + d, 17, INK, 'center');
     if (L.boss) at(x + cw - 24, y + 24 + d, .5, () => drawFoe('boss', 0, 0, 1, 0, {}));
@@ -134,7 +139,7 @@ function drawDex() {
 
 // ---------- 遊戲畫面 ----------
 function drawBoard() {
-  const L = LEVELS[S.lv], th = TH[L.th], key = S.lv + ''; if (board && board.key === key) return ctx.drawImage(board, 0, 0, W, H);
+  const L = LEVELS[S.lv], th = TH[L.th], key = S.lv + (S.vs ? 'v' : ''); if (board && board.key === key) return ctx.drawImage(board, 0, 0, W, H);
   board = offscreen(() => {
     ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H);
     for (let i = 0; i < 90; i++) ell((i * 211) % W, (i * 97) % H, 5 + i % 4 * 2, 3, 'rgba(255,255,255,.07)');
@@ -144,7 +149,7 @@ function drawBoard() {
     const p = S.path.p.map(q => q.slice()), a = LEVELS[S.lv].path; if (a[0][0] < 0) p[0][0] = -600; if (a[0][0] >= COLS) p[0][0] = COLS * CELL + 600; if (a[0][1] < 0) p[0][1] = -300;
     drawRoad(p, th, 40); ctx.setLineDash([2, 22]); line(p, 'rgba(45,27,61,.16)', 6); ctx.setLineDash([]);
     L.block.forEach(b => drawProp(th.prop, cellX(b[0]), cellY(b[1]) - 2)); ctx.restore();
-    for (let i = 0; i < 6; i++) { const r = 1.05, m = BX / 2; if (m > 40) [m - 4, W - m + 4].forEach((x, j) => { const y = 120 + i * 78 + j * 20, py = (y - BY) / BS, on = S.path.p[0]; if (Math.abs(py - on[1]) > 62) at(x + (i % 2 ? 14 : -14), y, r, () => drawProp(th.prop, 0, 0)); }); }
+    for (let i = 0; i < 6; i++) { const r = 1.05, m = BX / 2; if (m > 40 && !S.vs) [m - 4, W - m + 4].forEach((x, j) => { const y = 120 + i * 78 + j * 20, py = (y - BY) / BS, on = S.path.p[0]; if (Math.abs(py - on[1]) > 62) at(x + (i % 2 ? 14 : -14), y, r, () => drawProp(th.prop, 0, 0)); }); }
   });
   board.key = key; ctx.drawImage(board, 0, 0, W, H);
 }
@@ -157,7 +162,7 @@ function drawPlay() {
     if (hc >= 0 && hr >= 0 && hc < COLS && hr < ROWS) { const ok = canPlace(hc, hr), x = cellX(hc), y = cellY(hr); if (TOWERS[S.pick].range) circ(x, y, TOWERS[S.pick].range, ok ? 'rgba(255,255,255,.2)' : 'rgba(239,91,107,.25)'); ctx.globalAlpha = .75; if (ok) drawTower(S.pick, x, y, .98, { t }); ctx.globalAlpha = 1; } }
   if (S.sel) { const w = S.sel, R = rangeOf(w); if (R) { circ(w.x, w.y, R, 'rgba(255,255,255,.18)'); ctx.setLineDash([8, 9]); arc(w.x, w.y, R, 0, TAU, '#fff', 3); ctx.setLineDash([]); } }
   const e = S.path.p[S.path.p.length - 1], it = [{ y: e[1], f: () => at(e[0], e[1] - 4, S.bite > 0 ? 1.12 : 1, () => drawCake(0, 0, S.cake / S.cakeMax, t)) }];
-  S.tw.forEach(w => it.push({ y: w.y, f: () => { if (w.boost) circ(w.x, w.y + 2, 32, 'rgba(255,201,74,.28)'); drawTower(w.k, w.x, w.y - 3, w.born < .3 ? back(w.born / .3) : 1, { t: t + w.c, lv: w.lv, rec: w.rec }); } }));
+  S.tw.forEach(w => it.push({ y: w.y, f: () => { if (w.boost) circ(w.x, w.y + 2, 32, 'rgba(255,201,74,.28)'); drawTower(w.k, w.x, w.y - 3, w.born < .3 ? back(w.born / .3) : 1, { t: t + w.c, lv: w.lv, rec: w.rec }); if (w.nap > 0) { circ(w.x, w.y, 32, 'rgba(90,70,143,.45)'); text('Z', w.x + 10, w.y - 26 + Math.sin(t * 4) * 3, 24, '#fff', 'center', INK); text('Z', w.x + 26, w.y - 42 + Math.sin(t * 4 + 1) * 3, 17, '#fff', 'center', INK); } } }));
   S.fo.forEach(f => it.push({ y: f.y, f: () => {
     const s = f.k === 'boss' ? 1.55 : 1; drawFoe(f.k, f.x, f.y - 8 - (s - 1) * 26, s * (f.hit > 0 ? 1.07 : 1), f.t, { left: f.left, slow: f.slow > 0 });
     if (f.hp < f.max) { const w = f.k === 'boss' ? 70 : 36, y = f.y - (f.k === 'boss' ? 94 : f.k === 'twins' ? 74 : 60); box(f.x - w / 2, y, w, 6, 3, '#fff', 3.5); box(f.x - w / 2, y, Math.max(3, w * (1 - f.hp / f.max)), 6, 3, MINT); } // 飽足條
@@ -171,6 +176,7 @@ function drawPlay() {
 }
 function chip(x, w, icon, s, c) { box(x, 10, w, 42, 13, c || CREAM, 5); at(x + 24, 31, 1, () => icon(.95)); text(s, x + 44, 32, 20, INK); }
 function hud() {
+  if (S.vs) return vsHud();
   const L = LEVELS[S.lv]; chip(16, 112, ICON.sugar, '' + Math.floor(S.sugar)); chip(138, 118, ICON.cake, S.cake + '/' + S.cakeMax, S.cake <= S.cakeMax * .3 ? '#ffb3b3' : CREAM);
   const lw = 270; box(CX - lw / 2, 10, lw, 42, 13, CREAM, 5); text(L.n, CX - lw / 2 + 16, 32, 16, INK); const dn = DIFFS[S.diff]; box(CX - 4, 19, 46, 24, 8, dn.c, 3); text(dn.n, CX + 19, 32, 13, INK, 'center'); text(S.wave + '/' + S.waves + ' 波', CX + lw / 2 - 12, 32, 16, INK, 'right');
   if (!S.over && !S.queue.length && S.wave < S.waves) btn(W - 292, 10, 158, 40, (S.wave ? '下一波 ' : '開門 ') + Math.ceil(S.next), callWave, MINT, { size: 17 });
@@ -180,7 +186,7 @@ function hud() {
   const q = traySlot(); towersFor(S.lv).forEach((k, i) => {
     const T = TOWERS[k], x = q.x0 + i * (q.w + 8), on = S.pick === k, y = TRAY_Y + (on ? 6 : 16), ok = S.sugar >= T.cost; box(x, y, q.w, 70, 12, on ? '#fff' : CREAM, on ? 7 : 5); if (T.fl) flavorIcon(T.fl, x + 17, y + 16, .72);
     drawTower(k, x + q.w / 2 + 6, y + 29, .72, { t: ok ? G.t + i : 0 }); at(x + q.w / 2 - 17, y + 59, .5, () => ICON.sugar(1)); text('' + T.cost, x + q.w / 2 - 6, y + 60, 15, ok ? INK : '#c23a4c'); if (!ok) box(x, y, q.w, 70, 12, 'rgba(80,60,95,.42)');
-    hit(x, TRAY_Y, q.w, 92, () => { if (!ok) return sfx('no'); S.sel = null; S.pick = on ? null : k; S.drag = !on; sfx('tap'); }, true);
+    hit(x, TRAY_Y, q.w, 92, id => { if (!ok) return sfx('no'); S.sel = null; S.pick = on ? null : k; S.drag = on ? null : id; sfx('tap'); }, true);
   });
   if (S.pick) { const T = TOWERS[S.pick], s = T.n + '：' + T.d, w = textW(s, 16) + 36; box(CX - w / 2, TRAY_Y - 42, w, 32, 12, '#fff', 4); text(s, CX, TRAY_Y - 25, 16, INK, 'center'); }
   else if (S.tip > 0 && !S.sel && !S.over) { const w = textW(L.tip, 17) + 40; box(CX - w / 2, TRAY_Y - 44, w, 34, 13, CREAM, 4); text(L.tip, CX, TRAY_Y - 26, 17, INK, 'center'); }
@@ -190,14 +196,14 @@ function hud() {
   if (S.over) return result(); if (S.paused) pause();
 }
 function towerMenu(w) {
-  const T = TOWERS[w.k], c = upCost(w), mw = 214, x = clamp(BX + w.x * BS + 46, 10, W - mw - 10), xx = BX + w.x * BS + 46 + mw > W - 10 ? BX + w.x * BS - 46 - mw : x, y = clamp(BY + w.y * BS - 70, 62, TRAY_Y - 160);
+  const T = TOWERS[w.k], c = upCost(w), mw = 214, pad = S.vs ? vsPanel().w + 14 : 10, x = clamp(BX + w.x * BS + 46, pad, W - mw - pad), xx = BX + w.x * BS + 46 + mw > W - pad ? BX + w.x * BS - 46 - mw : x, y = clamp(BY + w.y * BS - 70, 62, TRAY_Y - 160);
   hit(xx, y, mw, 150, () => {}); card(xx, y, mw, 150); text(T.n, xx + 16, y + 24, 18, INK); text('等級 ' + w.lv, xx + mw - 14, y + 24, 14, '#7d6a88', 'right');
   btn(xx + 14, y + 42, mw - 28, 42, c ? '升級 ' + c : '已經最高級', () => upgrade(w), MINT, { off: !c || S.sugar < c, size: 18 }); btn(xx + 14, y + 96, mw - 28, 36, '收回 +' + sellVal(w), () => sell(w), '#f7a8c4', { size: 16 });
 }
 function veil() { G.btns = []; ctx.fillStyle = 'rgba(32,16,50,.62)'; ctx.fillRect(0, 0, W, H); }
 function pause() {
   veil(); card(CX - 190, 120, 380, 372); text('休息一下', CX, 158, 30, INK, 'center'); text('音樂', CX - 140, 208, 17, INK); pips(CX - 40, 188, SAVE.music, v => SAVE.music = v); text('音效', CX - 140, 256, 17, INK); pips(CX - 40, 236, SAVE.sfx, v => SAVE.sfx = v);
-  btn(CX - 140, 292, 280, 50, '繼續', () => { S.paused = false; }); btn(CX - 140, 356, 280, 50, '重新開始', () => go(() => startLevel(S.lv)), MINT); btn(CX - 140, 420, 280, 50, '回到店面', to('map'), '#f7a8c4');
+  btn(CX - 140, 292, 280, 50, '繼續', () => { S.paused = false; }); btn(CX - 140, 356, 280, 50, '重新開始', () => go(() => S.vs ? startVersus() : startLevel(S.lv)), MINT); btn(CX - 140, 420, 280, 50, S.vs ? '離開對戰' : '回到店面', to(S.vs ? 'vs' : 'map'), '#f7a8c4');
 }
 function result() {
   veil(); const o = S.over, a = S.overT; ctx.save(); const s = back(clamp(a / .35, 0, 1)); ctx.translate(CX, 300); ctx.scale(s, s); ctx.translate(-CX, -300); card(CX - 250, 86, 500, 428);
@@ -216,18 +222,22 @@ function result() {
 // ---------- 輸入 ----------
 function pos(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
 const find = (x, y) => { for (let i = G.btns.length - 1; i >= 0; i--) if (inR(G.btns[i], x, y)) return G.btns[i]; };
-cv.addEventListener('pointermove', e => { [G.mx, G.my] = pos(e); });
-cv.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); [G.mx, G.my] = pos(e); if (G.fade) return; G.down = { x: G.mx, y: G.my }; const b = find(G.mx, G.my); if (b && b.now) b.fn(); });
+cv.addEventListener('pointermove', e => { const [x, y] = pos(e), p = PTR.get(e.pointerId); if (p) { p.cx = x; p.cy = y; } if (!p || !p.z) { G.mx = x; G.my = y; } });
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); initAudio(); const [x, y] = pos(e); if (G.fade) return; const b = find(x, y), p = { x, y, cx: x, cy: y, z: !!b && b.now === 'z' }; PTR.set(e.pointerId, p);
+  if (!p.z) { G.mx = x; G.my = y; } if (b && b.now) b.fn(e.pointerId); // 殭屍方的手指不影響甜點方的游標
+});
 cv.addEventListener('pointerup', e => {
-  [G.mx, G.my] = pos(e); const d = G.down; G.down = null; if (!d || G.fade) return; const b = find(G.mx, G.my), drag = S && S.drag; if (S) S.drag = false;
+  const [px, py] = pos(e), d = PTR.get(e.pointerId); PTR.delete(e.pointerId); if (!d || d.z) return; G.mx = px; G.my = py; if (G.fade) return;
+  const b = find(px, py), drag = !!S && S.drag === e.pointerId; if (drag) S.drag = null;
   if (b && !b.now && inR(b, d.x, d.y)) { if (!G.ask || G.scr !== 'set') sfx('tap'); return b.fn(); }
   if (G.scr !== 'play' || !S || S.paused || S.over) return;
-  const [x, y] = boardPos(G.mx, G.my), c = Math.floor(x / CELL), r = Math.floor(y / CELL), on = c >= 0 && r >= 0 && c < COLS && r < ROWS && G.my < TRAY_Y;
-  if (b && !(drag && on)) return; // 還在卡片上：保持選取，改用點的
+  const [x, y] = boardPos(px, py), c = Math.floor(x / CELL), r = Math.floor(y / CELL), on = c >= 0 && r >= 0 && c < COLS && r < ROWS && (S.vs || py < TRAY_Y);
+  if (b && !(drag && on && !b.now)) return; // 還在卡片上：保持選取，改用點的
   if (S.pick) { if (on && place(S.pick, c, r)) S.pick = null; else if (!on) S.pick = null; return; }
   S.sel = on ? S.tw.find(w => w.c === c && w.r === r && w !== S.sel) || null : null; if (S.sel) sfx('tap');
 });
-cv.addEventListener('pointercancel', () => { G.down = null; if (S) S.drag = false; });
+cv.addEventListener('pointercancel', e => { PTR.delete(e.pointerId); if (S && S.drag === e.pointerId) S.drag = null; });
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S && !S.over && G.scr === 'play') S.paused = true; if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 
@@ -239,7 +249,8 @@ function frame(n) {
   if (G.toast && (G.toast.t -= dt) <= 0) G.toast = null;
   if (G.fade) { G.fade.t += dt; if (G.fade.t > .2 && G.fade.fn) { const f = G.fade.fn; G.fade.fn = null; f(); } if (G.fade.t > .42) G.fade = null; }
   music(); ctx.setTransform(K, 0, 0, K, 0, 0); G.btns = [];
-  ({ title: drawTitle, map: drawMap, set: drawSettings, dex: drawDex, play: drawPlay })[G.scr]();
+  ({ title: drawTitle, map: drawMap, set: drawSettings, dex: drawDex, play: drawPlay, vs: drawVs })[G.scr]();
+  if (G.scr !== 'play' && S && S.vs) { S = null; resize(); }
   if (G.scr === 'title') G.from = 'title';
   if (G.fade) { const q = G.fade.t < .2 ? G.fade.t / .2 : (.42 - G.fade.t) / .22; ctx.fillStyle = INK; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(CX, H / 2, Math.max(0, (1 - clamp(q, 0, 1)) * W * .62), 0, TAU, true); ctx.fill(); }
   requestAnimationFrame(frame);
