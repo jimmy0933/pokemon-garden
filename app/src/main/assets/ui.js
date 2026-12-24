@@ -42,7 +42,7 @@ function drawTitle() {
   T_ORDER.slice(0, 5).forEach((k, i) => drawTower(k, CX + 190 + i * Math.min(74, (W - CX - 220) / 5), 520 + i % 2 * 10, 1.25, { t: t + i }));
   drawCake(CX, 512, 1, t);
   btn(CX - 130, 240, 260, 66, '開始營業', to('map'), BUTTER, { size: 29 });
-  btn(CX - 130, 320, 260, 54, '雙人對戰', () => go(() => { G.score = [0, 0]; G.scr = 'vs'; }), '#b79bf2', { size: 23 });
+  btn(CX - 130, 320, 260, 54, '雙人對戰', () => go(() => { G.score = [0, 0]; G.scr = 'vsmode'; }), '#b79bf2', { size: 23 });
   btn(CX - 130, 388, 124, 48, '設定', to('set'), MINT); btn(CX + 6, 388, 124, 48, '圖鑑', to('dex'), '#f7a8c4');
   text('目前難度：' + DIFFS[SAVE.diff].n, CX, 460, 16, '#fff', 'center', INK);
 }
@@ -198,12 +198,12 @@ function hud() {
 function towerMenu(w) {
   const T = TOWERS[w.k], c = upCost(w), mw = 214, pad = S.vs ? vsPanel().w + 14 : 10, x = clamp(BX + w.x * BS + 46, pad, W - mw - pad), xx = BX + w.x * BS + 46 + mw > W - pad ? BX + w.x * BS - 46 - mw : x, y = clamp(BY + w.y * BS - 70, 62, TRAY_Y - 160);
   hit(xx, y, mw, 150, () => {}); card(xx, y, mw, 150); text(T.n, xx + 16, y + 24, 18, INK); text('等級 ' + w.lv, xx + mw - 14, y + 24, 14, '#7d6a88', 'right');
-  btn(xx + 14, y + 42, mw - 28, 42, c ? '升級 ' + c : '已經最高級', () => upgrade(w), MINT, { off: !c || S.sugar < c, size: 18 }); btn(xx + 14, y + 96, mw - 28, 36, '收回 +' + sellVal(w), () => sell(w), '#f7a8c4', { size: 16 });
+  btn(xx + 14, y + 42, mw - 28, 42, c ? '升級 ' + c : '已經最高級', () => doUp(w), MINT, { off: !c || S.sugar < c, size: 18 }); btn(xx + 14, y + 96, mw - 28, 36, '收回 +' + sellVal(w), () => doSell(w), '#f7a8c4', { size: 16 });
 }
 function veil() { G.btns = []; ctx.fillStyle = 'rgba(32,16,50,.62)'; ctx.fillRect(0, 0, W, H); }
 function pause() {
   veil(); card(CX - 190, 120, 380, 372); text('休息一下', CX, 158, 30, INK, 'center'); text('音樂', CX - 140, 208, 17, INK); pips(CX - 40, 188, SAVE.music, v => SAVE.music = v); text('音效', CX - 140, 256, 17, INK); pips(CX - 40, 236, SAVE.sfx, v => SAVE.sfx = v);
-  btn(CX - 140, 292, 280, 50, '繼續', () => { S.paused = false; }); btn(CX - 140, 356, 280, 50, '重新開始', () => go(() => S.vs ? startVersus() : startLevel(S.lv)), MINT); btn(CX - 140, 420, 280, 50, S.vs ? '離開對戰' : '回到店面', to(S.vs ? 'vs' : 'map'), '#f7a8c4');
+  btn(CX - 140, 292, 280, 50, '繼續', () => doPause(false)); if (!NET.on) btn(CX - 140, 356, 280, 50, '重新開始', () => go(() => S.vs ? startVersus() : startLevel(S.lv)), MINT); btn(CX - 140, 420, 280, 50, S.vs ? '離開對戰' : '回到店面', NET.on ? netLeave : to(S.vs ? 'vs' : 'map'), '#f7a8c4');
 }
 function result() {
   veil(); const o = S.over, a = S.overT; ctx.save(); const s = back(clamp(a / .35, 0, 1)); ctx.translate(CX, 300); ctx.scale(s, s); ctx.translate(-CX, -300); card(CX - 250, 86, 500, 428);
@@ -234,12 +234,12 @@ cv.addEventListener('pointerup', e => {
   if (G.scr !== 'play' || !S || S.paused || S.over) return;
   const [x, y] = boardPos(px, py), c = Math.floor(x / CELL), r = Math.floor(y / CELL), on = c >= 0 && r >= 0 && c < COLS && r < ROWS && (S.vs || py < TRAY_Y);
   if (b && !(drag && on && !b.now)) return; // 還在卡片上：保持選取，改用點的
-  if (S.pick) { if (on && place(S.pick, c, r)) S.pick = null; else if (!on) S.pick = null; return; }
+  if (S.pick) { if (on && doPlace(S.pick, c, r)) S.pick = null; else if (!on) S.pick = null; return; }
   S.sel = on ? S.tw.find(w => w.c === c && w.r === r && w !== S.sel) || null : null; if (S.sel) sfx('tap');
 });
 cv.addEventListener('pointercancel', e => { PTR.delete(e.pointerId); if (S && S.drag === e.pointerId) S.drag = null; });
 addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S && !S.over && G.scr === 'play') S.paused = true; if (AC) AC.suspend(); } else if (AC) AC.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S && !S.over && G.scr === 'play') doPause(true); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 
 // ---------- 主迴圈 ----------
 let last = performance.now();
@@ -248,8 +248,8 @@ function frame(n) {
   if (G.scr === 'play' && S) for (let i = 0, k = S.over ? 1 : S.speed; i < k; i++) step(dt);
   if (G.toast && (G.toast.t -= dt) <= 0) G.toast = null;
   if (G.fade) { G.fade.t += dt; if (G.fade.t > .2 && G.fade.fn) { const f = G.fade.fn; G.fade.fn = null; f(); } if (G.fade.t > .42) G.fade = null; }
-  music(); ctx.setTransform(K, 0, 0, K, 0, 0); G.btns = [];
-  ({ title: drawTitle, map: drawMap, set: drawSettings, dex: drawDex, play: drawPlay, vs: drawVs })[G.scr]();
+  netTick(dt); music(); ctx.setTransform(K, 0, 0, K, 0, 0); G.btns = [];
+  ({ title: drawTitle, map: drawMap, set: drawSettings, dex: drawDex, play: drawPlay, vs: drawVs, vsmode: drawVsMode, net: drawNet })[G.scr]();
   if (G.scr !== 'play' && S && S.vs) { S = null; resize(); }
   if (G.scr === 'title') G.from = 'title';
   if (G.fade) { const q = G.fade.t < .2 ? G.fade.t / .2 : (.42 - G.fade.t) / .22; ctx.fillStyle = INK; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(CX, H / 2, Math.max(0, (1 - clamp(q, 0, 1)) * W * .62), 0, TAU, true); ctx.fill(); }

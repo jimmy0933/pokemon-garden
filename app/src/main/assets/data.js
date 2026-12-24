@@ -78,6 +78,7 @@ function tone(f, dur, type, vol, f2, at) {
 }
 const lastSfx = {};
 function sfx(k) {
+  if (k !== 'no' && k !== 'tap') netLog(['x', k]);
   const v = SAVE.sfx / 2, n = performance.now(); if (!v || n - (lastSfx[k] || 0) < 60) return; lastSfx[k] = n;
   const s = (f, d, ty, vol, f2, at) => tone(f, d, ty, vol * v, f2, at);
   ({
