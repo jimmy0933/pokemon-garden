@@ -1,14 +1,14 @@
 'use strict';
-// 雙人對戰：同一台手機，一人放甜點、一人派殭屍。殭屍方吃光蛋糕就贏，甜點方撐到打烊就贏。
+// 雙人對戰：同一台手機，一人放植物、一人派殭屍。殭屍方吃光果子就贏，植物方撐到天亮就贏。
 const VCARD = { cap: 14, slipper: 15, twins: 26, pillow: 28, bubble: 32, blanket: 36, clock: 40, boss: 230 };
 const VSKILL = {
   dash:  { n: '快跑', cost: 40, cd: 18, d: '全體加速 5 秒' },
-  nap:   { n: '催眠', cost: 55, cd: 24, d: '最強 3 個甜點睡 5 秒' },
-  hungry:{ n: '又餓了', cost: 50, cd: 22, d: '全體恢復四成食量' },
+  nap:   { n: '催眠', cost: 55, cd: 24, d: '最強 3 個植物睡 5 秒' },
+  wake:{ n: '提神', cost: 50, cd: 22, d: '全體恢復四成精神' },
   dream: { n: '造夢', cost: 45, cd: 0, d: '夢能量變快' }
 };
-const VBAL = [['幫甜點方', .9], ['公平', 1], ['幫殭屍方', 1.12]], VMAX = 300, VPREP = 12;
-// 各關路線長短與轉角不同，用殭屍食量拉平（由自動對戰校正，依對戰分鐘數）
+const VBAL = [['幫植物方', .9], ['公平', 1], ['幫殭屍方', 1.12]], VMAX = 300, VPREP = 12;
+// 各關路線長短與轉角不同，用殭屍精神拉平（由自動對戰校正，依對戰分鐘數）
 const VMAP = { 2: [1.32, 1.26, 2.03, 1.43, 1.29, 1.98, 1.37, 1.92, 1.63, 2.65], 3: [1.15, 1.07, 1.66, 1.25, 1.12, 1.73, 1.2, 1.6, 1.37, 1.79], 5: [1, 0.98, 1.31, 1.02, 0.97, 1.43, 1.04, 1.24, 1.07, 1.43] };
 if (!SAVE.vs) SAVE.vs = { lv: 0, min: 3, bal: 1, flip: false };
 G.score = [0, 0];
@@ -19,13 +19,13 @@ function startVersus() {
   S.vs = { flip: c.flip, dur: c.min * 60, left: c.min * 60, prep: VPREP, en: 40, lv: 0, cd: {}, dash: 0, sent: 0, fed: 0, trick: 0, rush: false, bal: VBAL[c.bal][1], map: VMAP[c.min][c.lv] };
   S.banner = { t: 0, s: '準備時間' }; S.mid = NET.mid; NET.buf = []; NET.ev = []; NET.ct = null; resize();
 }
-// 平衡參數：en 能量基本速度、up 造夢加成、grow 隨時間成長、hp 每分鐘食量成長、gold 餵飽賺糖倍率、sugar 甜點方固定收入
+// 平衡參數：en 能量基本速度、up 造夢加成、grow 隨時間成長、hp 每分鐘精神成長、gold 哄睡賺露珠倍率、sugar 植物方固定收入
 const VT = { en: 10, up: 2.4, grow: .1, hp: .6, gold: .25, sugar: 3 };
 const vsRate = v => (VT.en + v.lv * VT.up + (v.dur - v.left) * VT.grow) * v.bal * (v.rush ? 1.5 : 1);
 const vsHp = v => v.map * (1 + (v.dur - v.left) / 60 * VT.hp);
 const dreamCost = v => 45 + v.lv * 30;
 const vsCost = (k, v) => k === 'dream' ? dreamCost(v) : VCARD[k] || VSKILL[k].cost;
-function vsCan(k) { const v = S.vs; return !S.over && !S.paused && v.prep <= 0 && v.en >= vsCost(k, v) && !(v.cd[k] > 0) && !(k === 'dream' && v.lv >= 6) && !((k === 'dash' || k === 'hungry') && !S.fo.length) && !(k === 'nap' && !S.tw.some(w => !TOWERS[w.k].gain)); }
+function vsCan(k) { const v = S.vs; return !S.over && !S.paused && v.prep <= 0 && v.en >= vsCost(k, v) && !(v.cd[k] > 0) && !(k === 'dream' && v.lv >= 6) && !((k === 'dash' || k === 'wake') && !S.fo.length) && !(k === 'nap' && !S.tw.some(w => !TOWERS[w.k].gain)); }
 function vsBan(t, s) { S.banner = { t, s }; netLog(['n', t, s]); }
 function vsSend(k) {
   const v = S.vs; if (!vsCan(k)) { sfx('no'); return false; } v.en -= vsCost(k, v);
@@ -33,7 +33,7 @@ function vsSend(k) {
   v.cd[k] = VSKILL[k].cd;
   if (k === 'dream') v.lv++;
   if (k === 'dash') v.dash = 5;
-  if (k === 'hungry') for (const f of S.fo) { f.hp = Math.min(f.max, f.hp + f.max * .4); burst(f.x, f.y - 10, '#c3a8f5', 5, 60); }
+  if (k === 'wake') for (const f of S.fo) { f.hp = Math.min(f.max, f.hp + f.max * .4); burst(f.x, f.y - 10, '#c3a8f5', 5, 60); }
   if (k === 'nap') S.tw.filter(w => !TOWERS[w.k].gain && !(w.nap > 0)).sort((a, b) => b.paid - a.paid).slice(0, 3).forEach(w => { w.nap = 5; burst(w.x, w.y, '#c3a8f5', 12, 90); });
   if (k !== 'dream') vsBan(.5, VSKILL[k].n + '！'); sfx(k === 'dream' ? 'up' : 'wave'); return true;
 }
@@ -57,7 +57,7 @@ function vsLayout() {
 function skillIcon(k) {
   if (k === 'dash') { [-9, 0, 9].forEach(a => { line([[a - 6, -9], [a + 3, 0], [a - 6, 9]], INK, 8); }); [-9, 0, 9].forEach(a => line([[a - 6, -9], [a + 3, 0], [a - 6, 9]], BUTTER, 4)); }
   if (k === 'nap') { text('Z', -6, 4, 24, '#fff', 'center', INK); text('Z', 9, -7, 16, '#fff', 'center', INK); }
-  if (k === 'hungry') { vol('#dfe6ee', 3.5, pEll(-7, -6, 5, 7), { d: 2 }); line([[-7, 2], [-7, 13]], INK, 6); line([[-7, 2], [-7, 12]], '#dfe6ee', 3); line([[7, -2], [7, 13]], INK, 6); line([[7, -2], [7, 12]], '#dfe6ee', 3); [3, 7, 11].forEach(a => line([[a, -13], [a, -4]], INK, 4)); line([[3, -3], [11, -3]], INK, 4); }
+  if (k === 'wake') { arc(10, 4, 5.5, -1.4, 1.6, INK, 7); arc(10, 4, 5.5, -1.4, 1.6, '#fff', 3); vol('#fff', 4, q => { q.moveTo(-12, -4); q.lineTo(9, -4); q.quadraticCurveTo(9, 13, -1.5, 13); q.quadraticCurveTo(-12, 13, -12, -4); }, { d: 3 }); ell(-1.5, -4, 9, 2.6, '#8a5136', 2.5); [-5, 2].forEach(a => arc(a, -12, 3, 1.8, 4.4, '#fff', 2.4)); }
   if (k === 'dream') { circ(-8, 3, 8.5, INK); circ(8, 3, 8.5, INK); circ(0, -4, 11, INK); circ(-8, 3, 6.5, '#c3a8f5'); circ(8, 3, 6.5, '#c3a8f5'); circ(0, -4, 9, '#d9c8fb'); star(0, -2, 6, BUTTER, 2.5); }
 }
 function energyIcon(s) { at(0, 0, s, () => { vol('#a884ec', 3, k => { k.arc(0, 0, 9, .9, 5.4); k.quadraticCurveTo(-3, -1, 5.6, 7); }, { d: 2 }); star(6, -3, 4, BUTTER, 2.2); }); }
@@ -65,12 +65,12 @@ function vsBadge(x, y, w, h, c) { box(x + 2, y + 5, w, h, 16, 'rgba(20,8,32,.4)'
 function vsHud() {
   const v = S.vs, p = vsPanel(), me = NET.on ? netRole() : 'dz', dx = !NET.on && v.flip ? W - p.w - 10 : 10, zx = !NET.on && v.flip ? 10 : W - p.w - 10, t = G.t, MX = BX + COLS * CELL * BS / 2;
   const g = 8, cw = (p.w - g * 3) / 2, ch = (p.h - g * 5) / 4;
-  if (me.includes('d')) { // 甜點方
-  vsBadge(dx, p.y, p.w, p.h, '#c98a58'); box(dx, 10, p.w, 44, 13, CREAM, 5); at(dx + 24, 32, 1, () => ICON.sugar(1)); text('' + Math.floor(S.sugar), dx + 44, 33, 22, INK); if (p.w > 170) text('甜點方', dx + p.w - 12, 33, 14, '#a8683f', 'right');
+  if (me.includes('d')) { // 植物方
+  vsBadge(dx, p.y, p.w, p.h, '#c98a58'); box(dx, 10, p.w, 44, 13, CREAM, 5); at(dx + 24, 32, 1, () => ICON.dew(1)); text('' + Math.floor(S.sugar), dx + 44, 33, 22, INK); if (p.w > 170) text('植物方', dx + p.w - 12, 33, 14, '#a8683f', 'right');
   T_ORDER.forEach((k, i) => {
     const T = TOWERS[k], x = dx + g + (i % 2) * (cw + g), y = p.y + g + Math.floor(i / 2) * (ch + g), on = S.pick === k, ok = S.sugar >= T.cost;
     box(x, y, cw, ch, 12, on ? BUTTER : CREAM, on ? 6 : 4); drawTower(k, x + cw / 2, y + ch * .37, Math.min(1.02, cw / 70), { t: ok ? t + i : 0 }); if (T.fl) flavorIcon(T.fl, x + 15, y + 15, .66);
-    text(T.n, x + cw / 2, y + ch - 36, Math.min(14, cw / 4.6), INK, 'center'); at(x + cw / 2 - 16, y + ch - 15, .52, () => ICON.sugar(1)); text('' + T.cost, x + cw / 2 - 5, y + ch - 14, 16, ok ? INK : '#c23a4c'); if (!ok) box(x, y, cw, ch, 12, 'rgba(80,60,95,.42)');
+    text(T.n, x + cw / 2, y + ch - 36, Math.min(14, cw / 4.6), INK, 'center'); at(x + cw / 2 - 16, y + ch - 15, .52, () => ICON.dew(1)); text('' + T.cost, x + cw / 2 - 5, y + ch - 14, 16, ok ? INK : '#c23a4c'); if (!ok) box(x, y, cw, ch, 12, 'rgba(80,60,95,.42)');
     hit(x - 3, y - 3, cw + 6, ch + 6, id => { if (S.over || S.paused) return; if (S.sugar < T.cost) return sfx('no'); S.sel = null; S.pick = on ? null : k; S.drag = on ? null : id; sfx('tap'); }, true);
   });
   }
@@ -87,20 +87,20 @@ function vsHud() {
   Object.keys(VCARD).forEach((k, i) => zcard(k, i, zx + g + (i % 2) * (cw + g), p.y + g + Math.floor(i / 2) * (zh + g), zh));
   Object.keys(VSKILL).forEach((k, i) => zcard(k, i, zx + g + (i % 2) * (cw + g), p.y + g + 4 * (zh + g) + Math.floor(i / 2) * (sh + g), sh));
   }
-  // 中央：時間、蛋糕、暫停
+  // 中央：時間、果子、暫停
   const s = Math.ceil(v.prep > 0 ? v.prep : v.left), hot = v.prep <= 0 && v.left <= 30; box(MX - 150, 10, 300, 44, 13, hot ? '#ffb3b3' : CREAM, 5);
-  text(v.prep > 0 ? '準備 ' + s : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), MX - 92, 33, 23, INK, 'center'); at(MX - 14, 32, 1, () => ICON.cake(.95)); text(S.cake + '/' + S.cakeMax, MX + 8, 33, 19, S.cake <= 3 ? '#c23a4c' : INK);
+  text(v.prep > 0 ? '準備 ' + s : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), MX - 92, 33, 23, INK, 'center'); at(MX - 14, 32, 1, () => ICON.fruit(.95)); text(S.cake + '/' + S.cakeMax, MX + 8, 33, 19, S.cake <= 3 ? '#c23a4c' : INK);
   btn(MX + 92, 14, 48, 32, '', () => { doPause(true); S.pick = null; }, BUTTER, { icon: ICON.pause });
   if (S.sel) towerMenu(S.sel);
   if (S.banner) { const a = S.banner.t; ctx.globalAlpha = clamp((2 - a) * 3, 0, 1); at(MX, 200, a < .3 ? back(a / .3) : 1, () => text(S.banner.s, 0, 0, 56, BUTTER, 'center', INK)); ctx.globalAlpha = 1; }
-  if (v.prep > 0 && !S.pick && !S.over) { const q = Math.floor((VPREP - v.prep) / 2.4), sk = VSKILL[Object.keys(VSKILL)[q - 1]], m = sk ? '殭屍技能「' + sk.n + '」：' + sk.d : '甜點方先擺陣，殭屍方準備好！', w = textW(m, 18) + 40; box(MX - w / 2, 548, w, 36, 13, CREAM, 4); text(m, MX, 567, 18, INK, 'center'); }
+  if (v.prep > 0 && !S.pick && !S.over) { const q = Math.floor((VPREP - v.prep) / 2.4), sk = VSKILL[Object.keys(VSKILL)[q - 1]], m = sk ? '殭屍技能「' + sk.n + '」：' + sk.d : '植物方先擺陣，殭屍方準備好！', w = textW(m, 18) + 40; box(MX - w / 2, 548, w, 36, 13, CREAM, 4); text(m, MX, 567, 18, INK, 'center'); }
   if (S.over) return vsResult(); if (S.paused) pause();
 }
 function vsResult() {
   veil(); const a = S.overT, v = S.vs, d = S.over.vs === 'd', left = d === !v.flip, s = back(clamp(a / .35, 0, 1)); ctx.save(); ctx.translate(CX, 300); ctx.scale(s, s); ctx.translate(-CX, -300);
-  card(CX - 270, 84, 540, 432); text(NET.on ? (S.over.vs === netRole() ? '你贏了！' : '你輸了…') : d ? '甜點方獲勝！' : '殭屍方獲勝！', CX, 128, 38, INK, 'center'); text(d ? '順利撐到打烊，蛋糕還剩 ' + S.cake + ' 片' : '蛋糕被吃光光，還剩 ' + Math.ceil(v.left) + ' 秒', CX, 168, 17, '#6a567a', 'center');
-  if (d) { drawTower('pudding', CX - 90, 262, 1.35, { t: G.t, look: 3 }); drawTower('cotton', CX, 258, 1.4, { t: G.t, look: 3 }); drawTower('soda', CX + 90, 262, 1.35, { t: G.t, look: 3 }); } else { drawFoe('cap', CX - 95, 266, 1.3, G.t, {}); drawFoe('boss', CX, 262, 1.32, G.t, {}); drawFoe('slipper', CX + 95, 266, 1.3, G.t, { left: 1 }); }
-  text('派出殭屍 ' + v.sent + '　　餵飽 ' + v.fed, CX, 324, 16, '#6a567a', 'center');
+  card(CX - 270, 84, 540, 432); text(NET.on ? (S.over.vs === netRole() ? '你贏了！' : '你輸了…') : d ? '植物方獲勝！' : '殭屍方獲勝！', CX, 128, 38, INK, 'center'); text(d ? '順利撐到天亮，果子還剩 ' + S.cake + ' 顆' : '果子被吃光光，還剩 ' + Math.ceil(v.left) + ' 秒', CX, 168, 17, '#6a567a', 'center');
+  if (d) { drawTower('lily', CX - 90, 262, 1.35, { t: G.t, look: 3 }); drawTower('puff', CX, 258, 1.4, { t: G.t, look: 3 }); drawTower('lemon', CX + 90, 262, 1.35, { t: G.t, look: 3 }); } else { drawFoe('cap', CX - 95, 266, 1.3, G.t, {}); drawFoe('boss', CX, 262, 1.32, G.t, {}); drawFoe('slipper', CX + 95, 266, 1.3, G.t, { left: 1 }); }
+  text('派出殭屍 ' + v.sent + '　　哄睡 ' + v.fed, CX, 324, 16, '#6a567a', 'center');
   [[seatName(0), -1], [seatName(1), 1]].forEach((q, i) => { const w = 190, x = CX + q[1] * 112 - w / 2, win = left === (i === 0); box(x, 346, w, 60, 14, win ? BUTTER : '#fff', win ? 6 : 4); text(q[0], x + 18, 377, 18, INK); text('' + G.score[i], x + w - 22, 377, 30, INK, 'right'); }); text(':', CX, 376, 28, INK, 'center');
   if (a > .8) { btn(CX - 246, 434, 154, 54, NET.on && !NET.host ? '離開' : '改設定', NET.on ? NET.host ? netLobby : netLeave : to('vs'), '#f7a8c4', { size: 19 }); btn(CX - 77, 434, 154, 54, '再來一場', () => NET.on ? netAgain(false) : go(startVersus), MINT, { size: 19 }); btn(CX + 92, 434, 154, 54, '交換角色', () => NET.on ? netAgain(true) : go(() => { SAVE.vs.flip = !SAVE.vs.flip; save(); startVersus(); }), BUTTER, { size: 19 }); }
   ctx.restore();
@@ -109,9 +109,9 @@ function drawVs() {
   drawNight(); topBar(NET.on ? 'Wi-Fi 對戰' : '雙人對戰', 'vsmode'); if (NET.on) hit(18, 14, 50, 44, netLeave); const locked = NET.on && !NET.host, keep = G.btns.slice(), c = vsCfg(), sw = Math.min(250, W * .24), y = 90, h = 392;
   text(NET.on ? locked ? '已連線！由房主選地圖和時間' : '已連線！選好就可以開始' : '同一台手機，左右兩邊一起玩', CX, 70, 14, '#fff', 'center', INK);
   [0, 1].forEach(i => {
-    const d = (i === 0) === !c.flip, x = i ? W - sw - 24 : 24; card(x, y, sw, h, d ? '#ffe9c2' : '#e4dcff'); text(seatName(i), x + sw / 2, y + 28, 17, '#7d6a88', 'center'); text(d ? '甜點方' : '殭屍方', x + sw / 2, y + 60, 30, INK, 'center');
-    if (d) { drawTower('mochi', x + sw / 2 - 48, y + 148, 1.4, { t: G.t, look: 2 }); drawTower('pudding', x + sw / 2 + 44, y + 150, 1.4, { t: G.t + 1, look: 2 }); } else { drawFoe('pillow', x + sw / 2 - 48, y + 162, 1.25, G.t, {}); drawFoe('boss', x + sw / 2 + 40, y + 162, 1.25, G.t, {}); }
-    const R = d ? ['用砂糖放甜點、升級', '8 種夥伴一開始就全部能用', '撐到打烊就獲勝'] : ['用夢能量派出殭屍', '還有快跑、催眠等技能', '吃光 10 片蛋糕就獲勝']; let ry = y + 226; R.forEach((s, j) => { star(x + 24, ry, 7, j === 2 ? JAM : BUTTER, 2.5); wrap(s, x + 38, ry + 1, sw - 52, 15, 20, INK); ry += textW(s, 15) > sw - 52 ? 56 : 40; });
+    const d = (i === 0) === !c.flip, x = i ? W - sw - 24 : 24; card(x, y, sw, h, d ? '#ffe9c2' : '#e4dcff'); text(seatName(i), x + sw / 2, y + 28, 17, '#7d6a88', 'center'); text(d ? '植物方' : '殭屍方', x + sw / 2, y + 60, 30, INK, 'center');
+    if (d) { drawTower('hydra', x + sw / 2 - 48, y + 148, 1.4, { t: G.t, look: 2 }); drawTower('lily', x + sw / 2 + 44, y + 150, 1.4, { t: G.t + 1, look: 2 }); } else { drawFoe('pillow', x + sw / 2 - 48, y + 162, 1.25, G.t, {}); drawFoe('boss', x + sw / 2 + 40, y + 162, 1.25, G.t, {}); }
+    const R = d ? ['用露珠種植物、升級', '8 種夥伴一開始就全部能用', '撐到天亮就獲勝'] : ['用夢能量派出殭屍', '還有快跑、催眠等技能', '吃光 10 顆果子就獲勝']; let ry = y + 226; R.forEach((s, j) => { star(x + 24, ry, 7, j === 2 ? JAM : BUTTER, 2.5); wrap(s, x + 38, ry + 1, sw - 52, 15, 20, INK); ry += textW(s, 15) > sw - 52 ? 56 : 40; });
   });
   const mx = 24 + sw + 22, mw = W - mx * 2; card(mx, y, mw, h); const L = LEVELS[c.lv], iw = Math.min(250, mw - 140), ih = miniMap(c.lv, CX - iw / 2, y + 18, iw);
   const mv = n => () => { c.lv = (c.lv + n + 10) % 10; save(); }; btn(mx + 16, y + 60, 46, 50, '', mv(-1), MINT, { icon: ICON.back }); btn(mx + mw - 62, y + 60, 46, 50, '', mv(1), MINT, { icon: () => { ctx.scale(-1, 1); ICON.back(); } }); text(L.n, CX, y + ih + 40, 20, INK, 'center');

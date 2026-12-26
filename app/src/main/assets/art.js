@@ -46,20 +46,20 @@ function face(x, y, s, mood) {
   ell(x - 12.5 * s, y + 5 * s, 3.3 * s, 2.2 * s, 'rgba(239,91,107,.5)'); ell(x + 12.5 * s, y + 5 * s, 3.3 * s, 2.2 * s, 'rgba(239,91,107,.5)');
   if (mood && mood !== 'zz') { ell(x, y + 5.6 * s, 3 * s, 3.6 * s, '#8c2f45'); ell(x, y + 7.4 * s, 1.9 * s, 1.5 * s, '#f58a9a'); } else arc(x, y + 3.2 * s, 3.2 * s, .25, Math.PI - .25, INK, 1.9 * s);
 }
-// 口味圖示
+// 香味圖示
 function flavorIcon(f, x, y, s) {
   at(x, y, s, () => {
-    if (f === 'sweet') { poly([[-7,0],[-13,-5],[-13,5]], '#ffc2d6', 3); poly([[7,0],[13,-5],[13,5]], '#ffc2d6', 3); vol('#f07ba0', 3, pCirc(0, 0, 7), { d: 3 }); arc(0, 0, 3.4, 0, 4, '#fff', 1.8); }
-    if (f === 'cold') { vol('#8fd6f5', 3, pBox(-9, -9, 18, 18, 5), { d: 3 }); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; line([[Math.cos(a) * 5.5, Math.sin(a) * 5.5], [-Math.cos(a) * 5.5, -Math.sin(a) * 5.5]], '#fff', 2); } }
-    if (f === 'salty') { ctx.rotate(.3); vol('#fff', 3, pPoly([[-6,-4],[6,-4],[8,10],[-8,10]]), { d: 3 }); vol('#e09a2c', 3, k => { k.moveTo(-6, -4); k.quadraticCurveTo(0, -15, 6, -4); k.closePath(); }, { d: 2 }); [-2, 2].forEach(a => circ(a, -7, .9, INK)); }
-    if (f === 'sour') { ctx.rotate(-.5); vol('#ffe14a', 3, k => { k.moveTo(-12, 0); k.quadraticCurveTo(-7, -9, 0, -8); k.quadraticCurveTo(7, -9, 12, 0); k.quadraticCurveTo(7, 9, 0, 8); k.quadraticCurveTo(-7, 9, -12, 0); }, { d: 3 }); shine(-3, -3, 3, 1.4, -.3); }
+    if (f === 'sweet') { for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 1.57; circ(Math.cos(a) * 7, Math.sin(a) * 7, 6.4, INK); } for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 1.57; circ(Math.cos(a) * 7, Math.sin(a) * 7, 4.9, '#ff9fc0'); } circ(0, 0, 3.8, BUTTER); }
+    if (f === 'cold') { leaf(-1, 9, 20, 9, -1.95, '#8fe3cb'); leaf(1, 9, 18, 8, -1.05, '#6fcfe8'); }
+    if (f === 'salty') { [[-6, -2.1], [0, -1.57], [6, -1.04]].forEach((q, i) => leaf(q[0] * .5, 11, i === 1 ? 23 : 18, 5, q[1], i % 2 ? '#b9d84f' : '#94bf45', 0)); }
+    if (f === 'sour') lemon(0, 0, 1, -.5);
   });
 }
 
 // ---------- 小圖示 ----------
 const ICON = {
-  sugar(s) { at(0, 0, s, () => { poly([[0,-11],[11,-5],[11,6],[0,12],[-11,6],[-11,-5]], '#fff', 5); poly([[0,-11],[11,-5],[0,1],[-11,-5]], '#fff'); poly([[0,1],[11,-5],[11,6],[0,12]], '#cfe3f5'); poly([[0,1],[-11,-5],[-11,6],[0,12]], '#e8f2fb'); }); },
-  cake(s) { at(0, 0, s, () => { poly([[-13,-2],[10,-9],[13,-2],[13,11],[-13,11]], '#ffe3a8', 5); poly([[-13,-2],[10,-9],[13,-2]], '#fff'); ctx.fillStyle = JAM; ctx.fillRect(-13, 3, 26, 3); circ(3, -10, 4, JAM, 3); }); },
+  dew(s) { dew(0, 0, s); },
+  fruit(s) { fruit(0, 1, s * 1.25); },
   gear(s) { at(0, 0, s, () => { for (let i = 0; i < 8; i++) { ctx.save(); ctx.rotate(i * Math.PI / 4); box(-2.8, -13, 5.6, 7, 2, INK); ctx.restore(); } circ(0, 0, 9, INK); circ(0, 0, 3.8, CREAM); }); },
   pause() { box(-7, -9, 5, 18, 2, INK); box(2, -9, 5, 18, 2, INK); },
   back() { line([[5,-9],[-5,0],[5,9]], INK, 5); },
@@ -68,59 +68,61 @@ const ICON = {
 };
 
 const T_LOOP = TAU / 2.6, F_LOOP = TAU / 3.5;
-// ---------- 甜點夥伴（1～3 級外觀會進化） ----------
+// ---------- 植物夥伴（1～3 級外觀會進化） ----------
+const LEAF = '#6cb85a', LEAF2 = '#4c9a55', STEM = '#5aa653';
+function leaf(x, y, len, w, rot, c, vein) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); vol(c || LEAF, 4, k => { k.moveTo(0, 0); k.quadraticCurveTo(len * .35, -w, len, 0); k.quadraticCurveTo(len * .35, w, 0, 0); }, { d: 3 }); if (vein !== 0) line([[len * .14, 0], [len * .78, 0]], 'rgba(30,80,50,.4)', 1.8); ctx.restore(); }
+function curve(p, c, w) { [[INK, w + 4], [c, w]].forEach(q => { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.bezierCurveTo(p[2], p[3], p[4], p[5], p[6], p[7]); ctx.strokeStyle = q[0]; ctx.lineWidth = q[1]; ctx.lineCap = 'round'; ctx.stroke(); }); }
+function pot(c, w, y) { vol(c, 4.5, pPoly([[-w * .82, y + 5], [w * .82, y + 5], [w * .62, 27], [-w * .62, 27]]), { d: 4 }); vol(c, 4.5, pBox(-w, y, w * 2, 8, 3), { d: 3 }); }
+function bell(x, y, s, c, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r || 0); ctx.scale(s, s); vol(c, 4.5 / Math.max(.6, s), k => { k.moveTo(-6, -18); k.bezierCurveTo(-17, -16, -13, 2, -21, 10); k.quadraticCurveTo(-18, 17, -11, 12); k.quadraticCurveTo(-5.5, 20, 0, 13); k.quadraticCurveTo(5.5, 20, 11, 12); k.quadraticCurveTo(18, 17, 21, 10); k.bezierCurveTo(13, 2, 17, -16, 6, -18); k.closePath(); }, { d: 5 }); ctx.restore(); }
+function dew(x, y, s) { at(x, y, s, () => { vol('#a9e2fb', 3.5, k => { k.moveTo(0, -12); k.bezierCurveTo(3, -5, 9, -1, 9, 4); k.arc(0, 4, 9, 0, Math.PI); k.bezierCurveTo(-9, -1, -3, -5, 0, -12); }, { d: 3 }); shine(-3, 3, 2, 3.4, .3); }); }
+function fruit(x, y, s) { at(x, y, s, () => { vol('#ff8f6b', 3.5, k => { k.moveTo(0, -5); k.bezierCurveTo(9, -11, 13, 6, 0, 9); k.bezierCurveTo(-13, 6, -9, -11, 0, -5); }, { d: 3 }); shine(-3.5, -2, 1.6, 2.4, .5); line([[0, -5], [1, -10]], INK, 2.4); leaf(1, -8, 9, 4, -.4, LEAF, 0); }); }
+function lemon(x, y, s, r) { ctx.save(); ctx.translate(x, y); ctx.rotate(r || 0); ctx.scale(s, s); vol('#ffe14a', 4, k => { k.moveTo(-12, 0); k.quadraticCurveTo(-7, -9, 0, -8); k.quadraticCurveTo(7, -9, 12, 0); k.quadraticCurveTo(7, 9, 0, 8); k.quadraticCurveTo(-7, 9, -12, 0); }, { d: 3 }); shine(-3, -3, 3, 1.4, -.3); ctx.restore(); }
+function lampion(x, y, s, c, t) { at(x, y, s, () => { vol(c, 4.5 / Math.max(.7, s), k => { k.moveTo(0, -20); k.bezierCurveTo(26, -18, 26, 8, 0, 22); k.bezierCurveTo(-26, 8, -26, -18, 0, -20); }, { d: 5, in() { ctx.globalAlpha = .5 + Math.sin(t * 5.2) * .15; ell(0, 2, 13, 14, '#ffe79a'); ctx.globalAlpha = .55; [-10, 10].forEach(a => { ctx.beginPath(); ctx.moveTo(0, -20); ctx.quadraticCurveTo(a * 2, 0, 0, 22); ctx.strokeStyle = '#c9501f'; ctx.lineWidth = 2; ctx.stroke(); }); ctx.globalAlpha = 1; } }); poly([[-9, -18], [-3, -17], [0, -25], [3, -17], [9, -18], [0, -12]], LEAF2, 3); }); }
 function rawTower(k, o) {
-  o = o || {}; const t = o.t || 0, lv = o.lv || 0, L = o.look || lv || 1, m = o.rec > 0, gold = '#ffc94a';
+  o = o || {}; const t = o.t || 0, lv = o.lv || 0, L = o.look || lv || 1, m = o.rec > 0, gold = '#ffc94a', sw = Math.sin(t * 2.6);
   ctx.save(); ell(0, 26, 25, 6, 'rgba(45,27,61,.24)');
-  if (L > 2) { ctx.globalAlpha = .28 + Math.sin(t * 2.6) * .08; circ(0, 0, 35, '#ffe89a'); ctx.globalAlpha = 1; }
-  if (k === 'pudding') {
-    vol(L > 2 ? gold : '#fff', 4, pEll(0, 23, 29, 6.5), { d: 3 });
-    vol('#ffd76b', 5, c => { c.moveTo(-15, -15); c.lineTo(15, -15); c.quadraticCurveTo(18, -14, 19, -10); c.lineTo(24, 17); c.quadraticCurveTo(24, 22, 19, 22); c.lineTo(-19, 22); c.quadraticCurveTo(-24, 22, -24, 17); c.lineTo(-19, -10); c.quadraticCurveTo(-18, -14, -15, -15); }, { d: 6, in() {
-      shape('#8e4420', 0, c => { c.moveTo(-26, -20); c.lineTo(26, -20); c.lineTo(24, 0); c.quadraticCurveTo(18, 8, 14, -1); c.quadraticCurveTo(10, -6, 6, 1); c.quadraticCurveTo(0, 12, -5, 1); c.quadraticCurveTo(-9, -5, -13, 0); c.quadraticCurveTo(-18, 5, -24, -3); }); ctx.fillStyle = '#f2b94a'; ctx.fillRect(-26, 17, 52, 6); } });
-    vol('#b5602f', 4, pEll(0, -14, 17, 5.5), { d: 2 }); shine(-7, -15.5, 5, 1.5); shine(-17, 2, 1.8, 5, .2);
-    if (L > 1) { cream(-9, -17, .75); cream(9, -17, .75); } if (L > 2) { berry(-22, 19, .75); berry(22, 19, .75); }
-    circ(0, -21, 5.5, INK); vol(JAM, 3, pCirc(0, -21, 5), { d: 2 }); ctx.beginPath(); ctx.moveTo(0, -26); ctx.quadraticCurveTo(2, -33, 8, -34); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke(); face(0, 10, 1, m);
-  } else if (k === 'jar') {
-    vol('#d3ecfb', 5, pBox(-21, -14, 42, 39, 13), { d: 5, in() { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-24, 1); ctx.quadraticCurveTo(-10, -5, 0, 0); ctx.quadraticCurveTo(12, 5, 24, -2); ctx.lineTo(24, 30); ctx.lineTo(-24, 30); ctx.fill(); [[-15,19],[-5,21],[9,20],[16,15],[2,1]].forEach(p => ctx.strokeRect && poly([[p[0]-2,p[1]],[p[0],p[1]-2],[p[0]+2,p[1]],[p[0],p[1]+2]], '#cfe0f0')); } });
-    shine(-14, -4, 2, 6, .1); vol(L > 2 ? gold : MINT, 4, pBox(-18, -23, 36, 11, 5), { d: 3 }); [-10, -3, 4, 11].forEach(a => line([[a, -20], [a, -15]], 'rgba(45,27,61,.25)', 2)); vol(L > 2 ? gold : MINT, 3.5, pCirc(0, -26, 4.5), { d: 2 });
-    face(0, 10, .9, m); arc(-6.3, 10, 6.4, 0, TAU, '#8a5136', 2); arc(6.3, 10, 6.4, 0, TAU, '#8a5136', 2);
-    if (L > 1) { poly([[0,-9],[-11,-15],[-11,-3]], JAM, 3.5); poly([[0,-9],[11,-15],[11,-3]], JAM, 3.5); circ(0, -9, 3.4, '#ffb3bd', 3); }
-    for (let i = 0; i < L; i++) at(18 - i * 18, -35 + Math.sin(t * 2.6 + i * 2) * 2, .42, () => ICON.sugar(1));
-  } else if (k === 'ice') {
-    vol('#eab063', 5, pPoly([[-16,3],[16,3],[0,30]]), { d: 5, in() { for (let i = -3; i < 6; i++) { line([[i * 8 - 16, 0], [i * 8 + 10, 34]], '#c17f35', 1.8); line([[i * 8 + 16, 0], [i * 8 - 10, 34]], '#c17f35', 1.8); } } });
-    if (L > 2) { line([[17,-14],[27,-38]], INK, 9); line([[17,-14],[27,-38]], '#c17f35', 5); }
-    const scoop = (a, b, c) => vol(c, 5, q => { q.arc(a, b, 13, Math.PI * .95, TAU + .15); q.quadraticCurveTo(a + 13, b + 11, a + 7, b + 7); q.quadraticCurveTo(a + 3, b + 13, a - 1, b + 8); q.quadraticCurveTo(a - 6, b + 13, a - 9, b + 7); q.quadraticCurveTo(a - 14, b + 8, a - 13, b); }, { d: 4 });
-    scoop(11, -6, '#f7a8c4'); scoop(-11, -5, '#8fd6f5'); shine(-17, -12, 2.4, 3.6, .6); shine(5, -13, 2.4, 3.6, .6);
-    if (L > 1) { vol('#fff3c4', 4, pCirc(0, -21, 10), { d: 3 }); [['#ef5b6b',-5,-24],['#5fcfae',2,-27],['#a884ec',6,-21],['#ff9d3c',-2,-17]].forEach(p => line([[p[1], p[2]], [p[1] + 2.5, p[2] + 1.5]], p[0], 2.4)); }
-    if (L > 2) { circ(0, -32, 5, INK); circ(0, -32, 3.6, JAM); } face(-11, -4, .62, m); face(11, -5, .62, m);
-  } else if (k === 'popcorn') {
-    const j = m ? 4 : 0, P = [[-15,-13,.95],[15,-13,.95],[0,-18,1.1],[-8,-24,.9],[9,-25,.9]]; if (L > 1) P.push([0, -33, .9], [-17, -25, .7]); if (L > 2) P.push([18, -27, .75], [8, -38, .7]);
-    P.slice().reverse().forEach((p, i) => kernel(p[0], p[1] - j * (i % 2 + .5), p[2], i * 1.3)); const c = L > 2 ? '#f2a81d' : JAM;
-    vol('#fff', 5, c2 => { c2.moveTo(-22, -9); for (let i = 0; i < 6; i++) c2.quadraticCurveTo(-22 + i * 7.33 + 3.7, -14, -22 + (i + 1) * 7.33, -9); c2.lineTo(17, 23); c2.quadraticCurveTo(16, 26, 13, 26); c2.lineTo(-13, 26); c2.quadraticCurveTo(-16, 26, -17, 23); c2.closePath(); }, { d: 5, in() { [[-22,-13,-17,-11.5],[-6.5,6.5,-5,5],[13,22,11.5,17]].forEach((q, i) => poly([[q[0], -16], [q[1], -16], [q[3], 28], [q[2], 28]], c)); } });
-    circ(0, 8, 13.5, INK); circ(0, 8, 12, '#fff7e2'); face(0, 6, .8, m); kernel(-24, 23, .45, 1); if (L > 1) kernel(25, 24, .42, 2);
-  } else if (k === 'cotton') {
-    vol('#fff4dc', 4, pPoly([[-6,4],[6,4],[1.5,30],[-1.5,30]]), { d: 3 }); line([[-3.5,12],[3,16]], JAM, 2.5); line([[-2.5,19],[2,22]], JAM, 2.5);
-    const w = Math.sin(t * 2.6) * 1.6, big = 1 + (L - 1) * .06, B = [[-16,-2,11],[16,-2,11],[-13,-16,12],[13,-16,12],[0,-24,12],[0,-6,15]];
-    at(w, -4, big, () => { B.forEach(p => circ(p[0], p[1], p[2] + 2.5, INK)); B.forEach((p, i) => circ(p[0], p[1], p[2], ['#f9b8dc','#c3d3ff','#fbc9e4','#d4deff','#f9b8dc','#fcd6ea'][i])); ctx.globalAlpha = .55; [[-13,-20,5],[0,-28,5],[12,-20,5]].forEach(p => arc(p[0], p[1] + 2, p[2], 3.5, 5.2, '#fff', 3)); arc(-14, 0, 6, .8, 2.3, '#d684b4', 2.5); arc(14, 0, 6, .8, 2.3, '#8d9fd8', 2.5); ctx.globalAlpha = 1; face(0, -5, .95, m); });
-    if (L > 1) { star(-20, -24, 5.5, gold, 3); star(21, -20, 4.5, gold, 3); } if (L > 2) { arc(0, -14, 31, 3.7, 5.7, '#ff9d3c', 3); arc(0, -14, 34, 3.7, 5.7, gold, 3); star(0, -45, 6, gold, 3); }
-  } else if (k === 'mochi') {
-    if (L > 2) vol(gold, 4, pBox(-25, 17, 50, 11, 5), { d: 3 }); else { vol('#5fa85a', 4, c => { c.moveTo(-30, 21); c.quadraticCurveTo(-12, 10, 0, 17); c.quadraticCurveTo(14, 10, 30, 21); c.quadraticCurveTo(10, 32, -30, 21); }, { d: 3 }); line([[-22,21],[20,21]], '#458a45', 1.8); }
-    vol('#c3e39d', 4, pEll(-17, 13, 10, 8.5), { d: 3 }); vol('#f7b8c8', 4, pEll(17, 13, 10, 8.5), { d: 3 }); shine(-20, 9, 2.6, 1.5, -.3); shine(13, 9, 2.6, 1.5, -.3);
-    vol('#fffaf4', 5, c => { c.moveTo(-24, 6); c.bezierCurveTo(-26, -26, 26, -26, 24, 6); c.bezierCurveTo(22, 22, -22, 22, -24, 6); }, { d: 6 }); shine(-13, -9, 4.5, 2.6, -.6);
-    ell(0, -18, 12, 6, INK); ell(0, -19, 9.5, 4, '#7a3f52'); [[-4,-20],[3,-18],[1,-21]].forEach(p => ell(p[0], p[1], 2.4, 1.6, '#a35a70')); if (m) circ(0, -24, 5, '#fff', 3); face(0, 1, 1.05, m);
-    if (L > 1) flower(16, -13, 1, '#ffc2d6'); if (L > 2) { flower(-17, -12, .9, '#fff'); flower(23, -5, .7, '#ffc2d6'); }
-  } else if (k === 'soda') {
-    line([[5,-8],[13,-35],[22,-37]], INK, 9); line([[5,-8],[13,-35],[22,-37]], '#fff', 5); [[7,-15],[10,-24],[13,-33]].forEach(p => line([p, [p[0] + 1, p[1] - 4]], JAM, 5));
-    vol('#eef6cf', 5, c => { c.moveTo(-19, -17); c.lineTo(19, -17); c.lineTo(15, 21); c.quadraticCurveTo(15, 26, 10, 26); c.lineTo(-10, 26); c.quadraticCurveTo(-15, 26, -15, 21); c.closePath(); }, { d: 5, in() {
-      const g = ctx.createLinearGradient(0, -8, 0, 26); g.addColorStop(0, '#f1ee74'); g.addColorStop(1, L > 2 ? '#ff9f7a' : '#b9d94a'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-24, -7); for (let i = -24; i <= 24; i += 6) ctx.lineTo(i, -7 + Math.sin(i * .3 + t * 5.2) * 1.5); ctx.lineTo(24, 30); ctx.lineTo(-24, 30); ctx.fill();
-      [[-9,-3,.2],[9,-2,-.3]].forEach(p => { ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(p[2]); box(-5, -5, 10, 10, 3, 'rgba(255,255,255,.65)'); ctx.restore(); }); for (let i = 0; i < 5; i++) circ(-11 + i * 5.5, 24 - ((t * 30 / T_LOOP + i * 11) % 30), 1.4 + i % 2 * .8, 'rgba(255,255,255,.9)'); } });
-    shine(-13, 4, 1.8, 7, .1); at(-18, -18, 1, () => { vol('#ffe14a', 4, pCirc(0, 0, 11), { d: 3 }); circ(0, 0, 8, '#fffbd6'); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; ell(Math.cos(a) * 4.2, Math.sin(a) * 4.2, 2.8, 1.6, '#ffd92e', 0, a); } });
-    if (L > 1) { shape('#6cb548', 3, c => { c.moveTo(0, -17); c.quadraticCurveTo(-6, -28, 2, -31); c.quadraticCurveTo(6, -24, 0, -17); }); circ(8, -20, 4.6, JAM, 3); } if (L > 2) { at(-3, -33, 1, () => { line([[0,14],[0,0]], INK, 3); vol('#a884ec', 3.5, c => { c.moveTo(-15, 1); c.quadraticCurveTo(0, -18, 15, 1); c.quadraticCurveTo(7, -3, 5, 1); c.quadraticCurveTo(0, -3, -5, 1); c.quadraticCurveTo(-8, -3, -15, 1); }, { d: 3 }); }); } face(0, 11, .85, m);
-  } else if (k === 'candle') {
-    const N = [[0,-9]]; if (L > 1) N.push([-11,-7], [11,-7]); vol(L > 2 ? gold : '#fff', 4, pEll(0, 24, 29, 6), { d: 3 });
-    N.forEach((p, i) => { const f = Math.sin(t * 10.4 + i * 2) * 1.5; circ(p[0], p[1] - 22, 11 + Math.sin(t * 5.2 + i) * 2, 'rgba(255,214,100,.32)'); vol([SKY, MINT, GRAPE][i], 3.5, pBox(p[0] - 3.5, p[1] - 14, 7, 18, 2), { d: 2 }); line([[p[0] - 3, p[1] - 5], [p[0] + 3, p[1] - 8]], '#fff', 2); shape('#ff9d3c', 3, c => { c.moveTo(p[0], p[1] - 31 - f); c.quadraticCurveTo(p[0] + 8, p[1] - 19, p[0], p[1] - 16); c.quadraticCurveTo(p[0] - 8, p[1] - 19, p[0], p[1] - 31 - f); }); ell(p[0], p[1] - 20, 2, 3.4, '#fff3b0'); });
-    vol('#ffd3df', 4, pBox(-17, -9, 34, 14, 6), { d: 3 }); vol('#8a5136', 5, pBox(-24, 1, 48, 24, 7), { d: 5, in() { shape('#fff', 0, c => { c.moveTo(-26, -2); c.lineTo(26, -2); c.lineTo(26, 7); c.quadraticCurveTo(20, 15, 14, 7); c.quadraticCurveTo(7, 14, 0, 6); c.quadraticCurveTo(-7, 14, -14, 7); c.quadraticCurveTo(-20, 15, -26, 7); }); } });
-    [[-20,3],[20,3]].forEach(p => star(p[0], p[1], 4, gold, 2.4)); if (L > 2) { berry(-15, -10, .6); berry(15, -10, .6); } face(0, 15, .85, m);
+  if (L > 2) { ctx.globalAlpha = .28 + sw * .08; circ(0, 0, 35, '#ffe89a'); ctx.globalAlpha = 1; }
+  if (k === 'lily') { // 鈴蘭
+    curve([-4, 26, -34, 14, -30, -42, 0, -23], STEM, 4); leaf(0, 25, 30, 10, -.35, LEAF); leaf(-2, 25, 27, 10, -2.75, LEAF2);
+    if (L > 1) { bell(-25, -4 + sw, .42, '#fff', .15); } if (L > 2) { bell(-19, -27 + sw, .36, '#fff', .3); }
+    bell(1, -4, 1.08, '#fffdf6', sw * .04); circ(0, -24, 3.6, STEM, 4); shine(-9, -9, 2.4, 6, .35);
+    if (L > 2) { [-12, 0, 12].forEach(a => circ(1 + a, 11, 2.4, gold, 2.4)); } if (L > 1) flower(15, -19, .95, '#ffc2d6'); face(1, -2, .95, m);
+  } else if (k === 'lotus') { // 荷葉婆婆
+    line([[0, 24], [0, -20]], INK, 8); line([[0, 24], [0, -20]], STEM, 4); leaf(3, 25, 24, 8, -.15, LEAF2); leaf(-3, 25, 24, 8, Math.PI + .15, LEAF2);
+    [[-13, 10, -.55], [13, 10, .55]].forEach(p => { ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(p[2]); vol('#f28ab0', 4, k2 => { k2.moveTo(0, -20); k2.bezierCurveTo(13, -8, 10, 12, 0, 14); k2.bezierCurveTo(-10, 12, -13, -8, 0, -20); }, { d: 3 }); ctx.restore(); });
+    vol('#ffc6da', 5, k2 => { k2.moveTo(0, -17); k2.bezierCurveTo(24, -4, 22, 24, 0, 25); k2.bezierCurveTo(-22, 24, -24, -4, 0, -17); }, { d: 5 });
+    vol(L > 2 ? '#8fd06a' : LEAF, 5, k2 => { k2.moveTo(-31, -17); k2.bezierCurveTo(-26, -36, 26, -36, 31, -17); k2.quadraticCurveTo(24, -10, 16, -15); k2.quadraticCurveTo(8, -9, 0, -14); k2.quadraticCurveTo(-8, -9, -16, -15); k2.quadraticCurveTo(-24, -10, -31, -17); }, { d: 5, in() { [-22, -11, 0, 11, 22].forEach(a => line([[0, -32], [a, -10]], 'rgba(30,80,50,.3)', 1.8)); if (L > 2) line([[-31, -17], [-16, -14], [0, -13], [16, -14], [31, -17]], gold, 3); } });
+    face(0, 6, .85, m); arc(-6, 6, 6, 0, TAU, '#8a5136', 2); arc(6, 6, 6, 0, TAU, '#8a5136', 2);
+    if (L > 1) flower(-20, -26, 1, '#ffc2d6'); for (let i = 0; i < L; i++) dew(16 - i * 15, -38 + Math.sin(t * 2.6 + i * 2) * 2, .62);
+  } else if (k === 'mint') { // 薄荷兄弟
+    line([[0, 12], [-9, 2]], INK, 8); line([[0, 12], [9, 2]], INK, 8); line([[0, 12], [-9, 2]], STEM, 4); line([[0, 12], [9, 2]], STEM, 4);
+    const ml = (x, y, r, c) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); vol(c, 5, q => { q.moveTo(0, 15); const P = [[9, 13], [12, 8], [16, 4], [15, -2], [15, -8], [11, -12], [8, -18], [0, -24]]; P.forEach((p, i) => q.quadraticCurveTo(p[0] + (i % 2 ? 2.5 : -.5), p[1] + 3, p[0], p[1])); P.slice(0, 7).reverse().forEach((p, i) => q.quadraticCurveTo(-p[0] - (i % 2 ? 2.5 : -.5), p[1] - 1, -p[0], p[1])); q.quadraticCurveTo(-7, 15, 0, 15); }, { d: 4, in() { line([[0, 14], [0, -20]], 'rgba(20,100,90,.28)', 1.8); [-10, 6].forEach(a => { line([[0, a + 4], [10, a - 3]], 'rgba(20,100,90,.22)', 1.6); line([[0, a + 4], [-10, a - 3]], 'rgba(20,100,90,.22)', 1.6); }); } }); ctx.restore(); };
+    if (L > 1) at(0, -20, .62, () => ml(0, 0, sw * .06, '#c8f5e0')); ml(14, -2, .42 + sw * .03, '#7fd9bd'); ml(-14, -2, -.42 - sw * .03, '#a5ead0');
+    pot(L > 2 ? gold : '#8fc7ee', 15, 13); if (L > 2) { [[-29, -22], [29, -22]].forEach(p => { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + .5; line([[p[0] + Math.cos(a) * 6, p[1] + Math.sin(a) * 6], [p[0] - Math.cos(a) * 6, p[1] - Math.sin(a) * 6]], INK, 5); } for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + .5; line([[p[0] + Math.cos(a) * 6, p[1] + Math.sin(a) * 6], [p[0] - Math.cos(a) * 6, p[1] - Math.sin(a) * 6]], '#dff6ff', 2.4); } }); }
+    face(-14, -2, .62, m); face(14, -3, .62, m);
+  } else if (k === 'foxtail') { // 狗尾草貓
+    const c = L > 2 ? '#ffd35c' : '#dcea84', c2 = L > 2 ? '#e8a52a' : '#93b548'; line([[0, 27], [0, 8]], INK, 8); line([[0, 27], [0, 8]], STEM, 4); leaf(0, 25, 27, 7, -.7, LEAF); leaf(0, 25, 27, 7, -2.45, LEAF2);
+    if (L > 1) { curve([8, 22, 30, 18, 20, -2, 31, -12], c2, 7); } ctx.save(); ctx.translate(0, 14); ctx.rotate(sw * .05); ctx.translate(0, -14);
+    const N = 26, R = (i, e) => { const a = i * TAU / N; return [Math.cos(a) * (17 + e), -9 + Math.sin(a) * (23 + e)]; }; for (let i = 0; i < N; i++) line([R(i, -4), R(i + .35, m ? 11 : 8)], INK, 5.5); for (let i = 0; i < N; i++) line([R(i, -4), R(i + .35, m ? 10 : 7)], i % 2 ? c : c2, 2.8);
+    [[-1, -.35], [1, .35]].forEach(p => { vol(c, 4, pPoly([[p[0] * 5, -28], [p[0] * 16, -22], [p[0] * 15, -38]]), { d: 2 }); poly([[p[0] * 9, -28], [p[0] * 13.5, -25], [p[0] * 13, -33]], '#ffb3bd'); });
+    vol(c, 4, pEll(0, -9, 17, 22), { d: 5, in() { for (let i = 0; i < 14; i++) { const x = -14 + (i * 11) % 29, y = -27 + (i * 7) % 38; line([[x, y], [x + 1.5, y - 4]], c2, 1.8); } } }); face(0, -8, .95, m); [-1, 1].forEach(a => [0, 1].forEach(i => line([[a * 11, -3 + i * 4], [a * 20, -5 + i * 6]], INK, 1.4))); ctx.restore();
+    if (L > 1) { line([[-10, 12], [10, 12]], INK, 7); line([[-10, 12], [10, 12]], JAM, 3.6); circ(0, 15, 4, gold, 3); }
+  } else if (k === 'puff') { // 蒲公英
+    curve([0, 27, -4, 18, 3, 12, 0, 2], STEM, 4); [[-.25, 27], [-.75, 20], [Math.PI + .25, 27], [Math.PI + .75, 20]].forEach((q, i) => leaf(0, 25, q[1], 6, q[0], i % 2 ? LEAF2 : LEAF)); at(sw * 1.2, -11, 1 + (m ? .08 : 0) + (L - 1) * .05, () => {
+      circ(0, 0, 27, 'rgba(255,255,255,.4)'); for (let q = 0; q < 2; q++) for (let i = 0; i < 22; i++) { const a = i * TAU / 22 + q * .14, r = q ? 20 : 26, x = Math.cos(a) * r, y = Math.sin(a) * r; line([[Math.cos(a) * 10, Math.sin(a) * 10], [x, y]], q ? '#e6efe0' : '#c3d2c0', 1.6); circ(x, y, 3.2, '#8fa39a'); circ(x, y, 2.3, L > 2 && i % 2 ? '#ffe08a' : L > 1 && i % 3 === 0 ? '#ffd3e2' : '#fff'); }
+      vol('#fffdf0', 4, pCirc(0, 0, 14.5), { d: 4 }); face(0, 0, .88, m); });
+    if (L > 1) for (let i = 0; i < L; i++) { const q = (t / T_LOOP + i / L) % 1, x = 14 + q * 24, y = -26 - q * 20 + i * 5; ctx.globalAlpha = Math.sin(q * Math.PI); line([[x, y], [x - 3, y + 7]], INK, 1.6); star(x, y, 4, '#fff', 2); ctx.globalAlpha = 1; } if (L > 2) { [-14, -5, 5, 14].forEach((a, i) => flower(a, -36 - (i % 3 ? 3 : 0), .72, i % 2 ? '#ffc2d6' : BUTTER)); }
+  } else if (k === 'hydra') { // 繡球花
+    leaf(4, 20, 30, 13, -.1, LEAF); leaf(-4, 20, 30, 13, Math.PI + .1, LEAF2); if (L > 2) pot(gold, 15, 15); else { vol(STEM, 4, pBox(-5, 12, 10, 15, 4), { d: 2 }); }
+    const F = L > 2 ? ['#f7a8c4', '#c9a6f5', '#ffd3e2', '#9fc0ff'] : L > 1 ? ['#b79bf2', '#d9b8fb', '#f7b6d6', '#a5b8fa'] : ['#8fb4f7', '#aac8ff', '#a59bf0', '#c4d6ff'], P = []; for (let i = 0; i < 15; i++) { const a = i * TAU / 15; P.push([Math.cos(a) * 21, -7 + Math.sin(a) * 18]); } for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + .3; P.push([Math.cos(a) * 12, -8 + Math.sin(a) * 11]); }
+    P.forEach(p => circ(p[0], p[1], 9, INK)); P.forEach((p, i) => { at(p[0], p[1], 1, () => { ctx.rotate(i); for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2; ell(Math.cos(a) * 3.6, Math.sin(a) * 3.6, 3.7, 3.2, F[(i + (j >> 1)) % 4], 0, a); } circ(0, 0, 1.4, '#fff8d0'); }); });
+    ctx.globalAlpha = .16; ell(3, 5, 22, 9, '#3a1a5a'); ctx.globalAlpha = 1; circ(0, -5, 14.5, 'rgba(255,255,255,.62)'); face(0, -6, 1.02, m); if (m) circ(0, -27, 5, '#fff', 3); if (L > 1) { leaf(-2, -26, 13, 6, -2.2, LEAF); leaf(2, -26, 13, 6, -.9, LEAF2); }
+  } else if (k === 'lemon') { // 檸檬小樹
+    vol('#a8703f', 4, pBox(-4, 2, 8, 16, 2), { d: 2 }); pot(L > 2 ? gold : '#e0855a', 15, 14); const B = [[-14, -5, 13], [14, -5, 13], [-9, -20, 13], [9, -20, 13], [0, -8, 15]]; B.forEach(q => circ(q[0], q[1], q[2] + 2.5, INK)); B.forEach((q, i) => circ(q[0], q[1], q[2], ['#5fb35a', '#4fa353', '#7cc96a', '#6cbd60', '#6cbd60'][i])); arc(-9, -20, 9, 3.4, 4.8, '#b5ea9a', 3); arc(9, -20, 9, 4.4, 5.6, '#a5e08c', 2.5);
+    lemon(-20, 3 + sw, .72, .5); lemon(20, 3 - sw, .72, -.5); lemon(-15, -27, .6, -.6); if (L > 1) { lemon(16, -26, .66, .6); flower(0, -31, .9, '#fff'); flower(-25, -10, .75, '#fff'); } if (L > 2) { flower(25, -11, .8, '#fff'); lemon(0, -38, .6, 1.4); } face(0, -9, .98, m);
+  } else if (k === 'lantern') { // 燈籠草
+    circ(0, 0, 33 + Math.sin(t * 5.2) * 2, 'rgba(255,196,90,.24)'); leaf(0, 26, 28, 9, -.3, LEAF); leaf(0, 26, 28, 9, Math.PI + .3, LEAF2); curve([14, 26, 34, 2, 22, -44, 0, -25], STEM, 4);
+    if (L > 1) lampion(-25, 2 + sw * 1.5, .46, '#ffb04a', t); if (L > 2) lampion(27, -4 - sw * 1.5, .46, '#ff7f5a', t); lampion(0, 0, 1.06, L > 2 ? '#ff8a3c' : '#ff9d4a', t); if (L > 2) star(0, -31, 6, gold, 3); face(0, 0, 1, m);
   }
   if (L > 2) for (let i = 0; i < 3; i++) { const q = (t / T_LOOP + i / 3) % 1; ctx.globalAlpha = Math.sin(q * Math.PI); star(-24 + i * 24, 8 - q * 44, 3, '#fffbe0'); } ctx.globalAlpha = 1; ctx.restore();
 }
@@ -175,7 +177,7 @@ function rawFoe(k, t) {
     vol(JAM, 4.5, pCirc(0, 0, 13.5), { d: 4 }); circ(0, 0, 9.6, '#fff'); [0, 1, 2, 3].forEach(i => circ(Math.cos(i * 1.571) * 7.5, Math.sin(i * 1.571) * 7.5, 1, INK)); line([[0,-5.5],[0,0],[4,2]], INK, 2.3); ctx.restore(); [-1, 1].forEach(a => [0, 1].forEach(i => arc(1, -36, 21 + i * 5, a > 0 ? -.45 : Math.PI - .15, a > 0 ? .15 : Math.PI + .45, BUTTER, 2.6)));
   } else if (k === 'boss') {
     sleeper(t, { pj: '#8d6bd0', pat: 'star', pc: '#c3a8f5', skin: '#a9d0b8', cap: '#c9405e', belly: 1, bare: 1 });
-    vol('#fff', 4, c => { c.moveTo(-10, 1); c.quadraticCurveTo(3, 6, 15, 1); c.quadraticCurveTo(18, 21, 3, 22); c.quadraticCurveTo(-12, 21, -10, 1); }, { d: 3 }); at(3, 12, .46, () => ICON.cake(1)); vol('#a9d0b8', 4, pEll(24, 9, 6, 5), { d: 2 });
+    vol('#fff', 4, c => { c.moveTo(-10, 1); c.quadraticCurveTo(3, 6, 15, 1); c.quadraticCurveTo(18, 21, 3, 22); c.quadraticCurveTo(-12, 21, -10, 1); }, { d: 3 }); at(3, 12, .46, () => ICON.fruit(.8)); vol('#a9d0b8', 4, pEll(24, 9, 6, 5), { d: 2 });
     line([[28,17],[28,-14]], INK, 7); line([[28,17],[28,-12]], '#dfe6ee', 3.4); shape('#dfe6ee', 4, c => { c.moveTo(22, -27); c.lineTo(22, -16); c.quadraticCurveTo(28, -9, 34, -16); c.lineTo(34, -27); c.lineTo(31, -27); c.lineTo(31, -18); c.lineTo(29.5, -18); c.lineTo(29.5, -27); c.lineTo(26.5, -27); c.lineTo(26.5, -18); c.lineTo(25, -18); c.lineTo(25, -27); c.closePath(); }); circ(-13, 24, 2, '#ffe3a8'); circ(8, 27, 1.8, '#ffe3a8');
     vol(BUTTER, 3.5, pPoly([[-9,-25],[-11,-33],[-4,-29],[0,-36],[4,-29],[11,-33],[9,-25]]), { d: 2 });
   }
@@ -193,7 +195,7 @@ const TH = {
   maple:  { bg: '#c98a4b', tile: '#d59958', road: '#f7e3bd', edge: '#8f5a2c', prop: 'maple' },
   snow:   { bg: '#c3d8ea', tile: '#d2e3f1', road: '#a9836b', edge: '#7b5c4a', prop: 'pine' },
   star:   { bg: '#3b4580', tile: '#46518f', road: '#b9b2ea', edge: '#252c5c', prop: 'lamp' },
-  dream:  { bg: '#e59ab8', tile: '#ecaac5', road: '#fff4dc', edge: '#a85a7d', prop: 'candy' }
+  dream:  { bg: '#e59ab8', tile: '#ecaac5', road: '#fff4dc', edge: '#a85a7d', prop: 'tulip' }
 };
 // ---------- 動畫圖格快取：細節多的圖只畫一次，之後直接貼 ----------
 const SP = new Map(); let LIVE = false;
@@ -225,14 +227,15 @@ function drawProp(p, x, y) {
   if (p === 'stall') { vol('#c58a52', 5, pBox(-23, 2, 46, 24, 3), { d: 4 }); [[-13,JAM],[0,BUTTER],[13,MINT]].forEach(q => vol(q[1], 3.5, pCirc(q[0], 3, 6), { d: 2 })); line([[-21,2],[-21,-14]], INK, 5); line([[21,2],[21,-14]], INK, 5); for (let i = 0; i < 4; i++) vol(i % 2 ? '#fff' : JAM, 4, c => { const a = -28 + i * 14; c.moveTo(a + 2, -26); c.lineTo(a + 12, -26); c.lineTo(a + 14, -12); c.quadraticCurveTo(a + 7, -4, a, -12); c.closePath(); }, { d: 3 }); box(-10, 13, 20, 8, 3, CREAM, 3); circ(24, -4, 5, '#ffd271', 3.5); }
   if (p === 'maple') { vol('#7a4a30', 4, pPoly([[-4,2],[4,2],[6,26],[-6,26]]), { d: 2 }); const B = [[-14,0,14],[14,0,14],[0,-16,16],[0,2,12]]; B.forEach(q => circ(q[0], q[1], q[2] + 2.5, INK)); B.forEach((q, i) => circ(q[0], q[1], q[2], ['#ea6a36','#d9502e','#f58a45','#e5622f'][i])); arc(0, -16, 11, 3.6, 5, '#ffc07a', 3); [[-10,3],[9,-4],[2,-14],[15,5]].forEach(q => star(q[0], q[1], 3.4, '#ffd08a')); [[-19,24],[18,26]].forEach(q => ell(q[0], q[1], 4, 2.4, '#ef7a3c', 2.4, .4)); }
   if (p === 'pine') { vol('#7a4a30', 4, pBox(-4, 16, 8, 11, 2), { d: 2 }); [[24,19,-8],[19,4,-20],[14,-11,-33]].forEach((q, i) => { vol(['#3a8272','#439080','#4b9c8a'][i], 4.5, c => { c.moveTo(0, q[2]); c.lineTo(q[0], q[1]); c.quadraticCurveTo(q[0] / 2, q[1] + 5, 0, q[1]); c.quadraticCurveTo(-q[0] / 2, q[1] + 5, -q[0], q[1]); c.closePath(); }, { d: 4 }); shape('#fff', 0, c => { const h = q[1] - q[2], a = q[0] * .42; c.moveTo(0, q[2]); c.lineTo(a, q[2] + h * .42); c.quadraticCurveTo(a * .4, q[2] + h * .32, 0, q[2] + h * .5); c.quadraticCurveTo(-a * .5, q[2] + h * .3, -a, q[2] + h * .42); c.closePath(); }); }); star(0, -35, 5, BUTTER, 3); }
-  if (p === 'candy') { vol('#fff', 4, pBox(-3, 2, 6, 25, 2), { d: 2 }); vol(JAM, 5, pCirc(0, -9, 18), { d: 5, in() { for (let i = 0; i < 6; i++) { const a = i * TAU / 6; ctx.beginPath(); ctx.moveTo(0, -9); ctx.quadraticCurveTo(Math.cos(a) * 12, -9 + Math.sin(a) * 12, Math.cos(a + .9) * 22, -9 + Math.sin(a + .9) * 22); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4.5; ctx.stroke(); } } }); shine(-8, -17, 4, 2.2, -.6); poly([[0,10],[-10,5],[-10,16]], MINT, 3); poly([[0,10],[10,5],[10,16]], MINT, 3); }
+  if (p === 'tulip') { [[-13, 4, '#ff9d3c', .8], [13, 2, '#a884ec', .8], [0, -10, JAM, 1.1]].forEach(q => { line([[q[0], 26], [q[0], q[1]]], INK, 7); line([[q[0], 26], [q[0], q[1]]], STEM, 3.4); leaf(q[0], 25, 18, 5, q[0] < 0 ? -2.3 : -.8, LEAF); at(q[0], q[1], q[3], () => vol(q[2], 4.5, k => { k.moveTo(-11, -14); k.lineTo(-5, -7); k.lineTo(0, -16); k.lineTo(5, -7); k.lineTo(11, -14); k.quadraticCurveTo(14, 8, 0, 9); k.quadraticCurveTo(-14, 8, -11, -14); }, { d: 4 })); }); }
   ctx.restore();
 }
 function drawRoad(pts, th, w) { line(pts, INK, w + 12); line(pts, th.edge, w + 7); line(pts, th.road, w); line(pts, 'rgba(255,255,255,.16)', w - 14); }
-// 用餐桌：終點的大蛋糕，被吃掉會變少
-function drawCake(x, y, f, t) {
-  ctx.save(); ctx.translate(x, y); ell(0, 31, 36, 8, 'rgba(45,27,61,.25)'); vol('#fff', 5, pEll(0, 25, 36, 8), { d: 4 });
-  vol('#ffe3a8', 5, pBox(-28, -1, 56, 26, 7), { d: 5, in() { ctx.fillStyle = JAM; ctx.fillRect(-30, 13, 60, 4); shape('#f9b8cc', 0, c => { c.moveTo(-30, -4); c.lineTo(30, -4); c.lineTo(30, 4); c.quadraticCurveTo(24, 13, 17, 5); c.quadraticCurveTo(9, 13, 0, 5); c.quadraticCurveTo(-9, 13, -17, 5); c.quadraticCurveTo(-24, 13, -30, 4); }); } });
-  if (f > .3) vol('#fff', 5, pBox(-20, -22, 40, 23, 7), { d: 4, in() { [['#ef5b6b',-15,-4],['#5fcfae',14,-5],['#a884ec',-16,-16],['#ff9d3c',16,-15]].forEach(p => line([[p[1], p[2]], [p[1] + 2.5, p[2] + 1.5]], p[0], 2.4)); } }); const h = f > .3 ? 0 : 22;
-  [-12, 0, 12].forEach((a, i) => { if (f > i * .3 || i === 1) { cream(a, -21 + h, .75); berry(a, -29 + h, .72); } }); [-24, 24].forEach(a => berry(a, 23, .55)); face(0, f > .3 ? -10 : 9, .8, f < .5); ctx.restore();
+// 終點的老果樹：果子被吃掉會變少
+const FRUITS = [[-24, -12], [22, -14], [-8, -34], [12, -36], [-27, -27], [27, -28], [0, -47], [-14, -48], [14, -22], [-13, -21]];
+function drawTree(x, y, f, t) {
+  ctx.save(); ctx.translate(x, y); ell(0, 31, 34, 8, 'rgba(45,27,61,.25)'); const bad = f < .5, w = Math.sin((t || 0) * 1.6) * 1.2;
+  vol('#a8703f', 5, k => { k.moveTo(-13, -12); k.lineTo(13, -12); k.quadraticCurveTo(12, 14, 26, 29); k.quadraticCurveTo(14, 26, 8, 31); k.quadraticCurveTo(0, 26, -8, 31); k.quadraticCurveTo(-14, 26, -26, 29); k.quadraticCurveTo(-12, 14, -13, -12); }, { d: 5 });
+  ctx.translate(w, 0); const B = [[-22, -20, 16], [22, -20, 16], [-14, -38, 17], [14, -38, 17], [0, -24, 18]]; B.forEach(q => circ(q[0], q[1], q[2] + 2.7, INK)); B.forEach((q, i) => circ(q[0], q[1], q[2], ['#4fa353', '#459650', '#7cc96a', '#69ba5e', '#5fb35a'][i])); arc(-14, -38, 12, 3.4, 4.8, '#b5ea9a', 3.4); arc(14, -38, 12, 4.4, 5.5, '#a5e08c', 3);
+  const n = f > 0 ? Math.max(1, Math.round(f * 10)) : 0; FRUITS.slice(0, n).forEach(p => fruit(p[0], p[1], .82)); ctx.translate(-w, 0); face(0, 8, .85, bad); if (bad) { dew(18, 2, .4); } ctx.restore();
 }

@@ -1,13 +1,13 @@
 'use strict';
 // 同一個 Wi-Fi 的連線對戰。房主負責算戰局並廣播快照；加入的人只送操作、把快照補間成順暢畫面。
-const NET = { v: 1, on: false, host: false, st: 'idle', msg: '', rooms: {}, num: '', cfg: null, sent: '', mid: 0, ev: [], buf: [], ct: null, tk: 0 };
+const NET = { v: 2, on: false, host: false, st: 'idle', msg: '', rooms: {}, num: '', cfg: null, sent: '', mid: 0, ev: [], buf: [], ct: null, tk: 0 };
 const NLAG = .13, NRATE = 1 / 15;
 const hasNet = () => typeof NativeNet !== 'undefined';
 const vsCfg = () => NET.on && !NET.host ? NET.cfg : SAVE.vs;
 const netRole = () => (vsCfg().flip === NET.host) ? 'z' : 'd'; // 房主坐左邊；flip＝左邊當殭屍
 const seatName = i => NET.on ? ((i === 0) === NET.host ? '你' : '對方') : i ? '右邊玩家' : '左邊玩家';
 const roomNo = ip => +String(ip).split('.')[3] || 0;
-const roomName = ip => ['布丁', '麻糬', '雪糕', '汽水', '爆米花', '棉花糖', '蛋糕', '糖罐'][roomNo(ip) % 8] + '小店';
+const roomName = ip => ['鈴蘭', '荷葉', '薄荷', '蒲公英', '繡球', '檸檬', '燈籠草', '楓葉'][roomNo(ip) % 8] + '花園';
 const nsend = o => { if (hasNet()) NativeNet.send(JSON.stringify(o, (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v)); };
 const netLog = e => { if (NET.on && NET.host && S && S.vs && NET.ev.length < 240) NET.ev.push(e); };
 const force = fn => { G.fade = { t: 0, fn }; }; // 對方觸發的換頁不能被自己的轉場擋掉
@@ -139,8 +139,8 @@ function drawVsMode() {
   [['同一台手機', '左右兩邊各坐一人，一起按', () => go(() => { G.score = [0, 0]; G.scr = 'vs'; }), '#ffe9c2'], ['Wi-Fi 連線', ok ? '兩台手機連同一個 Wi-Fi 或熱點' : '安裝 App 版才能連線', () => ok && go(() => { netReset('idle'); G.scr = 'net'; }), '#dbe9ff']].forEach((q, i) => {
     const x = i ? CX + 15 : CX - 15 - w, d = pressed(x, y, w, h) ? 4 : 0, m = x + w / 2; card(x, y + d, w, h, i && !ok ? '#b9aec4' : q[3]);
     const ph = (a, b, s) => { box(a - 62 * s, b - 36 * s, 124 * s, 72 * s, 12, '#3a2553', 5); box(a - 52 * s, b - 28 * s, 104 * s, 56 * s, 6, i ? '#8fb58a' : '#7d6bb5', 3); };
-    if (!i) { ph(m, y + 130 + d, 1.9); drawTower('pudding', m - 48, y + 128 + d, 1.25, { t: G.t, look: 2 }); drawFoe('cap', m + 48, y + 130 + d, 1.2, G.t, { left: 1 }); }
-    else { ph(m - w * .25, y + 146 + d, 1.05); ph(m + w * .25, y + 146 + d, 1.05); drawTower('mochi', m - w * .25, y + 144 + d, .95, { t: G.t, look: 2 }); drawFoe('boss', m + w * .25, y + 146 + d, .95, G.t, { left: 1 }); wifi(m, y + 92 + d, 1); }
+    if (!i) { ph(m, y + 130 + d, 1.9); drawTower('lily', m - 48, y + 128 + d, 1.25, { t: G.t, look: 2 }); drawFoe('cap', m + 48, y + 130 + d, 1.2, G.t, { left: 1 }); }
+    else { ph(m - w * .25, y + 146 + d, 1.05); ph(m + w * .25, y + 146 + d, 1.05); drawTower('hydra', m - w * .25, y + 144 + d, .95, { t: G.t, look: 2 }); drawFoe('boss', m + w * .25, y + 146 + d, .95, G.t, { left: 1 }); wifi(m, y + 92 + d, 1); }
     text(q[0], m, y + 272 + d, 30, INK, 'center'); text(q[1], m, y + 318 + d, 16, '#6a567a', 'center'); hit(x, y, w, h, q[2]);
   });
 }
@@ -150,7 +150,7 @@ function drawNet() {
   const w = Math.min(W - 60, 860), x = CX - w / 2, y = 92, h = 400; card(x, y, w, h);
   if (NET.st === 'idle') {
     if (NET.msg) { const q = textW(NET.msg, 16) + 36; box(CX - q / 2, y + 22, q, 36, 12, '#ffd0d0', 3.5); text(NET.msg, CX, y + 41, 16, INK, 'center'); }
-    drawTower('pudding', CX - w * .23, y + 146, 1.7, { t: G.t, look: 3 }); drawFoe('slipper', CX + w * .23, y + 146, 1.6, G.t, { left: 1 });
+    drawTower('lily', CX - w * .23, y + 146, 1.7, { t: G.t, look: 3 }); drawFoe('slipper', CX + w * .23, y + 146, 1.6, G.t, { left: 1 });
     btn(CX - w * .23 - 130, y + 220, 260, 70, '開房間', () => netHost(), BUTTER, { size: 28 }); btn(CX + w * .23 - 130, y + 220, 260, 70, '找房間', () => netFind(), MINT, { size: 28 });
     text('一台開房間，另一台找房間就會連上', CX, y + 330, 18, INK, 'center'); text('兩台要連同一個 Wi-Fi；沒有 Wi-Fi 時，一台開熱點給另一台連也可以', CX, y + 362, 15, '#6a567a', 'center'); return;
   }

@@ -83,26 +83,26 @@ function step(dt) {
     if (!F.haste && S.fo.some(o => FOES[o.k].haste && o.hp > 0 && Math.hypot(o.x - f.x, o.y - f.y) < 95)) v *= 1.4;
     if (f.push > 0) { const m = Math.min(f.push, 170 * dt); f.push -= m; f.d = Math.max(0, f.d - m); } else f.d += v * dt;
     const p = posAt(S.path, f.d); f.x = p.x; f.y = p.y + f.off; if (p.dx) f.left = p.dx < 0;
-    if (f.d >= S.path.len - 18) { f.gone = true; S.cake -= F.bite || 1; S.shake = .3; S.bite = .5; burst(f.x, f.y, '#ffe3a8', 12, 120); sfx('bite'); }
+    if (f.d >= S.path.len - 18) { f.gone = true; S.cake -= F.bite || 1; S.shake = .3; S.bite = .5; burst(f.x, f.y, '#ff8f6b', 12, 120); sfx('bite'); }
   }
-  // 甜點
+  // 植物
   for (const w of S.tw) {
     const T = TOWERS[w.k]; w.born += dt; w.rec -= dt; if (w.nap > 0) { w.nap -= dt; continue; } if (T.boost) continue;
     if (T.gain) { if (S.wave > 0 && (w.cd -= dt) <= 0) { w.cd = T.every; const g = Math.round(T.gain * [1, 1.7, 2.6][w.lv - 1] * S.d.sugar); S.sugar += g; w.rec = .2; pop(w.x, w.y - 30, '+' + g, '#fff'); } continue; }
-    let b = 1; for (const o of S.tw) if (o.k === 'candle' && !(o.nap > 0) && Math.hypot(o.x - w.x, o.y - w.y) < rangeOf(o)) b = Math.max(b, 1 + TOWERS.candle.boost * o.lv);
+    let b = 1; for (const o of S.tw) if (o.k === 'lantern' && !(o.nap > 0) && Math.hypot(o.x - w.x, o.y - w.y) < rangeOf(o)) b = Math.max(b, 1 + TOWERS.lantern.boost * o.lv);
     w.boost = b > 1; w.cd -= dt * b; if (w.cd > 0) continue;
     const R = rangeOf(w), inR = S.fo.filter(f => f.hp > 0 && !f.gone && f.d > 20 && Math.hypot(f.x - w.x, f.y - w.y) < R); if (!inR.length) { w.cd = 0; continue; }
     inR.sort((a, c) => c.d - a.d); const dmg = T.dmg * LV_DMG[w.lv - 1]; w.cd = T.rate; w.rec = .2;
-    if (T.push) { addFx({ kind: 'ring', x: w.x, y: w.y, R, l: .4, m: .4, c: '#fbd0e8', vx: 0, vy: 0 }); sfx('puff'); for (const f of inR) { feed(f, dmg, T.fl); if (!FOES[f.k].immune) f.push = Math.max(f.push || 0, FOES[f.k].big ? 6 : T.push + w.lv * 5); } }
+    if (T.push) { addFx({ kind: 'ring', x: w.x, y: w.y, R, l: .4, m: .4, c: '#f2ffe6', vx: 0, vy: 0 }); sfx('puff'); for (const f of inR) { feed(f, dmg, T.fl); if (!FOES[f.k].immune) f.push = Math.max(f.push || 0, FOES[f.k].big ? 6 : T.push + w.lv * 5); } }
     else if (T.chain) { let cur = inR[0], from = w; const done = new Set(); for (let i = 0; i < T.chain + w.lv - 1 && cur; i++) { addFx({ kind: 'zap', x: from.x, y: from.y - 6, x2: cur.x, y2: cur.y, l: .22, m: .22, vx: 0, vy: 0 }); feed(cur, dmg * Math.pow(.85, i), T.fl); done.add(cur); from = cur; cur = S.fo.filter(f => !done.has(f) && f.hp > 0 && f.d > 20 && Math.hypot(f.x - from.x, f.y - from.y) < 95)[0]; } sfx('hit'); }
     else S.sh.push({ k: w.k, x: w.x, y: w.y - 10, sx: w.x, sy: w.y - 10, f: inR[0], tx: inR[0].x, ty: inR[0].y, dmg, T, lv: w.lv, p: 0, dur: T.splash ? .6 : 0 }), netLog(['s', [w.k, w.x, w.y - 10, inR[0].x, inR[0].y, inR[0].id, T.splash ? .6 : 0]]);
   }
-  // 飛行中的點心
+  // 飛行中的香氣
   for (const b of S.sh) {
     if (b.f.hp > 0 && !b.f.gone) { b.tx = b.f.x; b.ty = b.f.y; }
     if (b.dur) { b.p += dt / b.dur; const q = Math.min(1, b.p); b.x = b.sx + (b.tx - b.sx) * q; b.y = b.sy + (b.ty - b.sy) * q - Math.sin(q * Math.PI) * 70; if (b.p < 1) continue; b.dead = true; const r = b.T.splash * (1 + (b.lv - 1) * .15); for (const f of S.fo.slice()) if (!f.gone && Math.hypot(f.x - b.tx, f.y - b.ty) < r) feed(f, b.dmg, b.T.fl); addFx({ kind: 'ring', x: b.tx, y: b.ty, R: r, l: .3, m: .3, c: '#fff', vx: 0, vy: 0 }); burst(b.tx, b.ty, '#fff', 10, 120); sfx('boom'); continue; }
     const a = Math.atan2(b.ty - b.y, b.tx - b.x), m = 430 * dt; if (Math.hypot(b.tx - b.x, b.ty - b.y) > m + 8) { b.x += Math.cos(a) * m; b.y += Math.sin(a) * m; continue; }
-    b.dead = true; if (b.f.hp > 0 && !b.f.gone) { feed(b.f, b.dmg, b.T.fl); if (b.T.slow && !FOES[b.f.k].immune) b.f.slow = b.T.slow + b.lv * .4; burst(b.tx, b.ty, { pudding: '#c26f38', ice: '#8fd6f5', popcorn: '#ffeeb0' }[b.k], 4, 80); sfx('hit'); }
+    b.dead = true; if (b.f.hp > 0 && !b.f.gone) { feed(b.f, b.dmg, b.T.fl); if (b.T.slow && !FOES[b.f.k].immune) b.f.slow = b.T.slow + b.lv * .4; burst(b.tx, b.ty, { lily: '#fff', mint: '#a5ead0', foxtail: '#ffe08a' }[b.k], 4, 80); sfx('hit'); }
   }
   S.sh = S.sh.filter(b => !b.dead); S.fo = S.fo.filter(f => f.hp > 0 && !f.gone); stepFx(dt);
   if (S.vs) { if (S.cake <= 0) { S.cake = 0; vsEnd('z'); } else if (S.vs.left <= 0) vsEnd('d'); }
