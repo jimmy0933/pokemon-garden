@@ -1,12 +1,12 @@
 'use strict';
 // 版面：高度固定 600，寬度跟著手機比例延伸
-let W = 960, H = 600, K = 1, CX = 480, BX = 84, BY = 70, board = null, night = null;
-let BS = .985; // 棋盤縮放
+let W = 960, H = 600, K = 1, CX = 480, BX = 84, BY = 74, board = null, night = null;
+let BS = 1; const WORLD = COLS * CELL + 138; // 棋盤縮放；左邊含果樹、右邊含夢境門
 function resize() {
   const vw = innerWidth, vh = innerHeight, a = clamp(vw / vh, 1.5, 2.3); W = Math.round(H * a);
   const s = Math.min(vw / W, vh / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
   const dpr = Math.min(2.5, devicePixelRatio || 1); cv.width = Math.round(W * s * dpr); cv.height = Math.round(H * s * dpr); K = cv.width / W;
-  CX = W / 2; BS = .985; BY = 70; BX = CX - COLS * CELL * BS / 2; if (S && S.vs) vsLayout(); board = night = null; SP.clear();
+  CX = W / 2; BS = Math.min(1, (W - 8) / WORLD); BY = 74; BX = CX - (COLS * CELL + 6) * BS / 2; if (S && S.vs) vsLayout(); board = night = null; SP.clear();
 }
 addEventListener('resize', resize); resize();
 function offscreen(fn) { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const o = ctx; ctx = c.getContext('2d'); ctx.setTransform(K, 0, 0, K, 0, 0); fn(); ctx = o; return c; }
@@ -40,8 +40,8 @@ function drawTitle() {
   drawNight(); const t = G.t;
   text('晚安花園', CX, 122 + Math.sin(t * 1.6) * 4, 96, BUTTER, 'center', INK);
   text('用花草的香氣，哄夢遊殭屍回去睡覺', CX, 206, 22, '#fff', 'center', INK);
-  ['cap', 'slipper', 'pillow', 'clock'].forEach((k, i) => { const p = (t * 32 + i * 130) % (CX - 110); drawFoe(k, p - 20, 520, 1.35, t + i, {}); });
-  T_ORDER.slice(0, 5).forEach((k, i) => drawTower(k, CX + 190 + i * Math.min(74, (W - CX - 220) / 5), 520 + i % 2 * 10, 1.25, { t: t + i }));
+  ['cap', 'umbrella', 'ghost', 'tramp', 'bed'].forEach((k, i) => { const p = (t * 26 + i * (CX - 60) / 5) % (CX - 60); drawFoe(k, W + 50 - p, 520, 1.35, t + i, { left: true }); });
+  ['taro', 'lily', 'mint', 'hydra', 'puff'].forEach((k, i) => drawTower(k, CX - 130 - i * Math.min(82, (CX - 150) / 5), 520 + i % 2 * 10, 1.25, { t: t + i, rec: (t * .8 + i * .37) % 2 < .16 && i ? .1 : 0 }));
   drawTree(CX, 552, 1, t);
   btn(CX - 130, 240, 260, 66, '開始守夜', () => go(() => { G.page = SAVE.cleared >= 10 ? 1 : 0; G.scr = 'map'; }), BUTTER, { size: 29 });
   btn(CX - 130, 320, 260, 54, '雙人對戰', () => go(() => { G.score = [0, 0]; G.scr = 'vsmode'; }), '#b79bf2', { size: 23 });
@@ -50,8 +50,10 @@ function drawTitle() {
 }
 
 function miniMap(i, x, y, mw, dim) {
-  const th = TH[LEVELS[i].th], s = mw / (COLS * CELL), mh = ROWS * CELL * s; ctx.save(); box(x, y, mw, mh, 8, th.bg, 4); ctx.beginPath(); ctx.rect(x, y, mw, mh); ctx.clip(); ctx.translate(x, y); ctx.scale(s, s);
-  const pts = buildPath(i).p; line(pts, th.edge, 62); line(pts, th.road, 46); if (dim) { ctx.fillStyle = 'rgba(45,27,61,.6)'; ctx.fillRect(0, 0, 900, 500); } ctx.restore(); return mh;
+  const L = LEVELS[i], th = TH[L.th], mh = mw * .555, u = mh / 5, rows = rowsOf(i); ctx.save(); box(x, y, mw, mh, 8, th.bg, 4); ctx.beginPath(); ctx.rect(x, y, mw, mh); ctx.clip();
+  rows.forEach(r => { box(x + u * .75, y + r * u + u * .1, mw - u * 1.5, u * .8, u * .2, th.edge); for (let c = 0; c < 9; c++) box(x + u * .85 + c * (mw - u * 1.7) / 9, y + r * u + u * .18, (mw - u * 1.7) / 9 - 1.5, u * .64, 2, c % 2 ? th.tile : th.road); circ(x + u * .4, y + (r + .5) * u, u * .3, '#6cb85a', 1.5); ell(x + mw - u * .4, y + (r + .5) * u, u * .22, u * .36, '#a884ec', 1.5); });
+  if (dim) { ctx.fillStyle = 'rgba(45,27,61,.6)'; ctx.fillRect(x, y, mw, mh); } else { drawTower(T_ORDER[Math.min(T_ORDER.length - 1, UNLOCK[i] - 1)], x + mw * .3, y + mh * .5, mh / 105, { t: 0 }); drawFoe(L.pool[L.pool.length - 1], x + mw * .7, y + mh * .52, mh / 105, 0, { left: true }); }
+  ctx.restore(); return mh;
 }
 function drawMap() {
   const pg = G.page || 0; drawNight(); topBar(pg ? '第二章　遠方的花園' : '第一章　花園的夜晚', 'title');
@@ -65,7 +67,7 @@ function drawMap() {
     const mh = miniMap(i, x + 12, y + 12 + d, cw - 24, !open);
     if (!open) at(x + cw / 2, y + 12 + mh / 2, 1.5, () => { circ(0, 0, 18, CREAM, 4); ICON.lock(); });
     text((i + 1) + '. ' + L.n, x + cw / 2, y + mh + 36 + d, Math.min(17, cw / 8.4), INK, 'center');
-    if (L.boss) at(x + cw - 24, y + 24 + d, .5, () => drawFoe('boss', 0, 0, 1, 0, {}));
+    if (L.boss) [...new Set(L.boss)].forEach((b, n) => at(x + cw - 24 - n * 26, y + 26 + d, .52, () => drawFoe(b, 0, 0, 1, 0, { left: true })));
     if (open) { const n = starsOf(i); for (let j = 0; j < 3; j++) star(x + cw / 2 + (j - 1) * 32, y + mh + 72 + d, 13, j < n ? BUTTER : '#e2d3bd', 4); hit(x, y, cw, ch, () => go(() => enterLevel(i))); }
   });
 }
@@ -99,13 +101,13 @@ const dexOpen = (tab, i) => tab ? !!SAVE.dex[F_ORDER[i]] : i < UNLOCK[Math.min(S
 function drawDex() {
   drawNight(); topBar('圖鑑', 'title'); const tab = G.dexTab, list = tab ? F_ORDER : T_ORDER, t = G.t;
   ['植物夥伴', '夢遊殭屍'].forEach((s, i) => btn(W - 292 + i * 140, 14, 130, 44, s, () => { G.dexTab = i; G.dexAct = 0; G.dexLv = 1; }, tab === i ? BUTTER : CREAM, { size: 17 }));
-  const w = Math.min(W - 40, 1120), x0 = CX - w / 2, lw = Math.round(w * .45), y0 = 76, h = 506, cols = tab ? 3 : 4, rows = tab ? 3 : 4, sel = G.dexSel[tab];
+  const w = Math.min(W - 40, 1120), x0 = CX - w / 2, lw = Math.round(w * .45), y0 = 76, h = 506, cols = 4, rows = 5, sel = G.dexSel[tab];
   // 木書櫃
   box(x0 + 3, y0 + 7, lw, h, 18, 'rgba(20,8,32,.45)'); box(x0, y0, lw, h, 18, '#a8683f', 6); box(x0 + 12, y0 + 12, lw - 24, h - 58, 10, '#6e3f2b', 4);
   const cw = (lw - 24) / cols, ch = (h - 58) / rows;
   for (let r = 0; r < rows; r++) { const y = y0 + 12 + (r + 1) * ch - 13; ctx.fillStyle = INK; ctx.fillRect(x0 + 13, y - 2, lw - 26, 13); ctx.fillStyle = '#c98a58'; ctx.fillRect(x0 + 13, y, lw - 26, 8); }
   list.forEach((k, i) => {
-    const cx = x0 + 12 + (i % cols + .5) * cw, y = y0 + 12 + Math.floor(i / cols) * ch, base = y + ch - 15, ok = dexOpen(tab, i), on = i === sel, big = tab ? (k === 'boss' ? 1.15 : k === 'twins' ? 1 : 1.2) : 1.08, sy = base - 28 * big;
+    const cx = x0 + 12 + (i % cols + .5) * cw, y = y0 + 12 + Math.floor(i / cols) * ch, base = y + ch - 15, ok = dexOpen(tab, i), on = i === sel, big = tab ? .82 : .88, sy = base - 28 * big;
     if (on) { ctx.globalAlpha = .4; ell(cx, sy, cw * .42, ch * .42, '#ffd98a'); ctx.globalAlpha = 1; }
     const tx = cx, f = () => tab ? drawFoe(k, tx, sy, big, on ? t : i, {}) : drawTower(k, tx, sy, big, { t: on ? t : i }); ok ? f() : drawShade(k, tab, tx, sy, big);
     if (!tab) text(ok ? TOWERS[k].n : '？？？', cx, base + 5, Math.min(14, cw / 5.4), on ? BUTTER : '#fff', 'center', INK);
@@ -119,8 +121,8 @@ function drawDex() {
   if (tab) { for (let i = 0; i < 16; i++) star(px + 30 + (i * 97) % (pw - 60), sy + 14 + (i * 41) % 110, 2 + i % 3, 'rgba(255,255,255,.55)'); circ(px + pw - 66, sy + 46, 26, '#ffe9a8'); circ(px + pw - 76, sy + 40, 22, '#4a3a7d'); ell(mx, sy + sh + 20, pw * .6, 62, '#7d6bb5'); }
   else { ctx.save(); ctx.translate(mx, sy + 104); ctx.rotate(t * .12); for (let i = 0; i < 12; i++) { ctx.rotate(TAU / 12); poly([[0,0],[-46,-420],[46,-420]], 'rgba(255,255,255,.28)'); } ctx.restore(); ctx.fillStyle = '#6fae58'; ctx.fillRect(px, sy + sh - 40, pw, 44); for (let i = 0; i < pw / 22; i++) circ(px + i * 22, sy + sh - 40, 11, '#86c46c'); }
   const act = G.dexAct ? t - G.dexAct : 9, ay = sy + 118;
-  const pic = () => { if (!tab) { const jump = act < .5 ? Math.sin(act / .5 * Math.PI) * 26 : 0; drawTower(k, mx, ay - jump, 2.35, { t, look: G.dexLv, rec: act < .7 ? .2 : 0 }); if (act < 1) for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.globalAlpha = 1 - act; star(mx + Math.cos(a) * (70 + act * 70), ay - 10 + Math.sin(a) * (50 + act * 50), 7, '#fff', 3); } ctx.globalAlpha = 1; }
-    else { const zz = act < 2.2, s = k === 'boss' ? 2.2 : k === 'twins' ? 1.95 : 2.15; ctx.save(); ctx.translate(mx, ay + 56); if (zz) ctx.rotate(-Math.min(1, act * 3, (2.2 - act) * 3) * 1.3); drawFoe(k, 0, -56, s, zz ? 0 : t, {}); ctx.restore(); if (zz) for (let i = 0; i < 3; i++) text('Z', mx + 40 + i * 24, ay - 30 - i * 24 - act * 8, 22 + i * 6, '#fff', 'left', INK); } };
+  const pic = () => { if (!tab) { const jump = act < .5 ? Math.sin(act / .5 * Math.PI) * 26 : 0; drawTower(k, mx, ay + (k === 'taro' ? 12 : 0) - jump, k === 'taro' ? 1.95 : 2.35, { t, look: G.dexLv, rec: act < .7 ? .2 : 0 }); if (act < 1) for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.globalAlpha = 1 - act; star(mx + Math.cos(a) * (70 + act * 70), ay - 10 + Math.sin(a) * (50 + act * 50), 7, '#fff', 3); } ctx.globalAlpha = 1; }
+    else { const zz = act < 2.2, s = k === 'boss' ? 2.1 : ['twins', 'bed', 'duke', 'clock'].includes(k) ? 1.8 : 2.15; ctx.save(); ctx.translate(mx, ay + 56); if (zz) ctx.rotate(-Math.min(1, act * 3, (2.2 - act) * 3) * 1.3); drawFoe(k, 0, -56, s, zz ? 0 : t, {}); ctx.restore(); if (zz) for (let i = 0; i < 3; i++) text('Z', mx + 40 + i * 24, ay - 30 - i * 24 - act * 8, 22 + i * 6, '#fff', 'left', INK); } };
   ok ? pic() : drawShade(k, tab, mx, tab ? ay : ay, tab ? 1.95 : 2.35); ctx.restore(); if (ok) hit(px + 16, sy, pw - 32, sh, () => { G.dexAct = G.t; sfx(tab ? 'full' : 'up'); });
   let y = sy + sh + 28; text((tab ? 'Z' : 'P') + '-' + String(sel + 1).padStart(2, '0'), px + pw - 30, sy + 18, 14, tab ? '#fff' : '#5a7a4a', 'right'); if (ok) btn(px + pw - 114, y - 18, 94, 34, '聽介紹', () => go(() => { G.scr = 'intro'; introGo(k, true); }), '#8fc7ee', { size: 15 });
   if (!ok) { text('？？？', ip, y, 27, INK); wrap(tab ? '還沒遇到這位客人，繼續往下一座花園看看。' : '通過第 ' + (UNLOCK.findIndex(n => n > sel)) + ' 關後就會加入。', ip, y + 42, iw, 16, 24, '#6a567a'); return; }
@@ -128,14 +130,15 @@ function drawDex() {
   if (fl) { const s = (tab ? '最愛' : '') + FLAVORS[fl][0] + '香', q = textW(s, 14) + 44; box(nx, y - 14, q, 27, 13, tint, 3.5); flavorIcon(fl, nx + 18, y, .72); text(s, nx + 34, y + 1, 14, INK); } else { box(nx, y - 14, 54, 27, 13, '#cbb9e8', 3.5); text('輔助', nx + 27, y + 1, 14, INK, 'center'); }
   wrap(STORY[k], ip, y + 34, iw, 15, 21, '#6a567a'); if (!tab) { at(px + pw - 128, sy + sh - 20, .8, () => ICON.dew(1)); text('' + T.cost, px + pw - 114, sy + sh - 19, 20, '#fff', 'left', INK); } y += 90;
   const lv = G.dexLv - 1, bar = (i, n, v, s) => { const bx = ip + (i % 2) * (iw / 2 + 6), yy = y + Math.floor(i / 2) * 28, bw = iw / 2 - 6; text(n, bx, yy, 14, INK); const a = bx + 38, z = bw - 92; box(a, yy - 6, z, 11, 5.5, '#ead9b8', 3); box(a, yy - 6, Math.max(8, z * clamp(v, 0, 1)), 11, 5.5, tint); text(s, bx + bw, yy, 13, INK, 'right'); };
-  const r1 = v => String(Math.round(v * 10) / 10);
+  const r1 = v => String(Math.round(v * 10) / 10), hpb = i => bar(i, '耐啃', Math.sqrt((T.hp || T_HP) * LV_HP[lv] / 2400), Math.round((T.hp || T_HP) * LV_HP[lv]) + '');
   if (tab) {
-    bar(0, '精神', Math.sqrt(F.hp / 1300), F.hp + ''); bar(1, '速度', F.sp / 74, F.sp + ''); bar(2, '獎勵', Math.sqrt(F.gold / 80), F.gold + ' 滴'); bar(3, '破壞', (F.bite || 1) / 5, (F.bite || 1) + ' 顆'); y += 62;
+    bar(0, '精神', Math.sqrt(F.hp / 2300), F.hp + ''); bar(1, '速度', F.sp / 31, F.sp + ''); bar(2, '獎勵', Math.sqrt(F.gold / 60), F.gold + ' 滴'); bar(3, '破壞', (F.bite || 1) / 5, (F.bite || 1) + ' 顆'); y += 62;
     wrap(F.d, ip, y, iw - 176, 14, 20, INK); box(px + pw - 178, y - 18, 158, 66, 12, '#fff', 4); text('推薦夥伴', px + pw - 168, y - 2, 13, '#7d6a88'); const rec = T_ORDER.filter(q => TOWERS[q].fl === F.love).slice(0, 3); rec.forEach((q, i) => drawTower(q, px + pw - 146 + i * 46, y + 26, .56, { t })); text('已哄睡 ' + (SAVE.fed[k] || 0) + ' 次', ip, y + 46, 14, '#a8683f');
   } else {
-    if (T.gain) { bar(0, '露珠', [1, 1.7, 2.6][lv] / 2.6, '+' + Math.round(T.gain * [1, 1.7, 2.6][lv])); bar(1, '間隔', .5, T.every + ' 秒'); }
-    else if (T.boost) { bar(0, '加速', (lv + 1) / 3, '+' + T.boost * 100 * (lv + 1) + '%'); bar(1, '範圍', T.range * LV_RANGE[lv] / 262, Math.round(T.range * LV_RANGE[lv]) + ''); }
-    else { bar(0, '香氣', Math.sqrt(T.dmg * LV_DMG[lv] / 134), r1(T.dmg * LV_DMG[lv])); bar(1, '範圍', T.range * LV_RANGE[lv] / 262, Math.round(T.range * LV_RANGE[lv]) + ''); bar(2, '手速', .3 / T.rate + .15, r1(1 / T.rate) + '/秒'); bar(3, '總量', Math.sqrt(T.dmg * LV_DMG[lv] / T.rate / 78), r1(T.dmg * LV_DMG[lv] / T.rate)); }
+    if (T.gain) { bar(0, '露珠', [1, 1.7, 2.6][lv] / 2.6, '+' + Math.round(T.gain * [1, 1.7, 2.6][lv])); bar(1, '間隔', .5, T.every + ' 秒'); hpb(2); }
+    else if (T.wall) hpb(0);
+    else if (T.boost) { bar(0, '加速', (lv + 1) / 3, '+' + T.boost * 100 * (lv + 1) + '%'); bar(1, '範圍', .4, '身邊'); hpb(2); }
+    else { bar(0, '香氣', Math.sqrt(T.dmg * LV_DMG[lv] / 420), r1(T.dmg * LV_DMG[lv])); bar(1, '範圍', T.multi ? 1 : T.range ? T.range / 800 : .9, T.multi ? '三排' : T.trap ? '貼身' : T.area ? '身邊' : T.range ? r1(T.range * LV_RANGE[lv] / CELL) + ' 格' : '整排'); bar(2, '間隔', .5 / T.rate + .1, r1(T.rate) + ' 秒'); hpb(3); }
     y += 50; [1, 2, 3].forEach(i => { const bw = (iw - 20) / 3, bx = ip + (i - 1) * (bw + 10), on = G.dexLv === i; box(bx, y, bw, 74, 12, on ? BUTTER : '#fff', on ? 6 : 4); drawTower(k, bx + bw / 2 - 20, y + 39, .82, { t, look: i }); for (let j = 0; j < i; j++) star(bx + bw - 18, y + 18 + j * 19, 7, on ? '#fff' : BUTTER, 3); hit(bx, y, bw, 74, () => { G.dexLv = i; G.dexAct = G.t; }); });
     text('能力：' + T.d, ip, y + 94, 15, '#a8683f');
   }
@@ -145,37 +148,52 @@ function drawDex() {
 function drawBoard() {
   const L = LEVELS[S.lv], th = TH[L.th], key = S.lv + (S.vs ? 'v' : ''); if (board && board.key === key) return ctx.drawImage(board, 0, 0, W, H);
   board = offscreen(() => {
-    ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 90; i++) ell((i * 211) % W, (i * 97) % H, 5 + i % 4 * 2, 3, 'rgba(255,255,255,.07)');
-    ctx.save(); ctx.translate(BX, BY); ctx.scale(BS, BS);
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) box(c * CELL + 4, r * CELL + 4, CELL - 8, CELL - 8, 14, th.tile);
-    // 路線延伸到畫面外
-    const p = S.path.p.map(q => q.slice()), a = LEVELS[S.lv].path; if (a[0][0] < 0) p[0][0] = -600; if (a[0][0] >= COLS) p[0][0] = COLS * CELL + 600; if (a[0][1] < 0) p[0][1] = -300; if (a[0][1] >= ROWS) p[0][1] = ROWS * CELL + 300;
-    drawRoad(p, th, 40); ctx.setLineDash([2, 22]); line(p, 'rgba(45,27,61,.16)', 6); ctx.setLineDash([]);
-    L.block.forEach(b => drawProp(th.prop, cellX(b[0]), cellY(b[1]) - 2)); ctx.restore();
-    for (let i = 0; i < 6; i++) { const r = 1.05, m = BX / 2; if (m > 40 && !S.vs) [m - 4, W - m + 4].forEach((x, j) => { const y = 120 + i * 78 + j * 20, py = (y - BY) / BS, on = S.path.p[0]; if (Math.abs(py - on[1]) > 62) at(x + (i % 2 ? 14 : -14), y, r, () => drawProp(th.prop, 0, 0)); }); }
+    ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H); for (let i = 0; i < 90; i++) ell((i * 211) % W, (i * 97) % H, 5 + i % 4 * 2, 3, 'rgba(255,255,255,.07)');
+    // 左邊是暖暖的果園、右邊是夢境的紫霧
+    let g = ctx.createLinearGradient(0, 0, BX, 0); g.addColorStop(0, 'rgba(255,214,120,.34)'); g.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, BX, H);
+    const ex = BX + COLS * CELL * BS; g = ctx.createLinearGradient(ex - 60, 0, Math.min(W, ex + 110), 0); g.addColorStop(0, 'rgba(70,40,130,0)'); g.addColorStop(1, 'rgba(70,40,130,.72)'); ctx.fillStyle = g; ctx.fillRect(ex - 60, 0, W, H);
+    for (let i = 0; i < (W - ex) / 9; i++) star(ex + 70 + (i * 53) % Math.max(20, W - ex - 80), 70 + (i * 131) % 430, 2 + i % 3, 'rgba(255,240,190,.6)');
+    ctx.save(); ctx.translate(BX, BY); ctx.scale(BS, BS); const LW = COLS * CELL;
+    S.rows.forEach(r => {
+      const y = r * CELL; box(-50, y + 5, LW + 92, CELL - 7, 18, 'rgba(45,27,61,.22)'); box(-52, y + 2, LW + 92, CELL - 7, 18, th.edge, 4); box(-48, y + 5, LW + 84, CELL - 15, 15, th.road);
+      for (let c = 0; c < COLS; c++) { box(c * CELL + 3, y + 7, CELL - 6, CELL - 19, 12, th.tile); ctx.globalAlpha = (c + r) % 2 ? .16 : .05; box(c * CELL + 3, y + 7, CELL - 6, CELL - 19, 12, '#fff'); ctx.globalAlpha = 1; }
+    });
+    (L.block || []).forEach(b => { const x = cellX(b[0]), y = cellY(b[1]); if (!S.rows.includes(b[1])) return; [[-15, 6, 17, 12], [14, 9, 18, 13], [2, -9, 18, 12]].forEach((q, i) => { shape(null, 0, () => {}); vol(['#a9a4b8', '#bdb8cc', '#c9c5d6'][i], 4, pEll(x + q[0], y + q[1], q[2], q[3]), { d: 4 }); }); flower(x + 20, y - 4, .8, '#fff'); });
+    for (let r = 0; r < ROWS; r++) if (!S.rows.includes(r)) for (let c = 0; c < 7; c++) drawProp(th.prop, 54 + c * 108, cellY(r));
+    ctx.restore();
+    const m = BX - 66 * BS; if (m > 84 && !S.vs) for (let i = 0; i < 6; i++) at(m / 2 + (i % 2 ? 12 : -12), 112 + i * 76, 1.05, () => drawProp(th.prop, 0, 0));
   });
   board.key = key; ctx.drawImage(board, 0, 0, W, H);
 }
 const TRAY_Y = 508, traySlot = () => { const n = S.deck.length, w = Math.min(98, (W - 40) / n - 8); return { n, w, x0: CX - (n * (w + 8) - 8) / 2 }; };
+function showRange(T, c, r, m) {
+  const x = cellX(c), y = cellY(r), k = 'rgba(255,255,255,.24)'; if (T.wall || T.gain) return; if (T.area) { circ(x, y, T.range * m, k); return; }
+  const w = T.range ? Math.min(T.range * m, PORTAL - x) : PORTAL - 10 - x; (T.multi ? [r - 1, r, r + 1] : [r]).filter(q => S.rows.includes(q)).forEach(q => box(x, q * CELL + 8, w, CELL - 20, 14, k));
+}
 function boardPos(x, y) { return [(x - BX) / BS, (y - BY) / BS]; }
 function drawPlay() {
   const t = G.t; ctx.save(); if (S.shake > 0 && SAVE.shake) ctx.translate((Math.random() - .5) * 9, (Math.random() - .5) * 9); drawBoard(); ctx.translate(BX, BY); ctx.scale(BS, BS);
   const [bx, by] = boardPos(G.mx, G.my), hc = Math.floor(bx / CELL), hr = Math.floor(by / CELL);
   if (S.pick) { for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (canPlace(c, r)) box(c * CELL + 6, r * CELL + 6, CELL - 12, CELL - 12, 13, 'rgba(255,255,255,' + (.2 + Math.sin(t * 5) * .06) + ')');
-    if (hc >= 0 && hr >= 0 && hc < COLS && hr < ROWS) { const ok = canPlace(hc, hr), x = cellX(hc), y = cellY(hr); if (TOWERS[S.pick].range) circ(x, y, TOWERS[S.pick].range, ok ? 'rgba(255,255,255,.2)' : 'rgba(239,91,107,.25)'); ctx.globalAlpha = .75; if (ok) drawTower(S.pick, x, y, .98, { t }); ctx.globalAlpha = 1; } }
-  if (S.sel) { const w = S.sel, R = rangeOf(w); if (R) { circ(w.x, w.y, R, 'rgba(255,255,255,.18)'); ctx.setLineDash([8, 9]); arc(w.x, w.y, R, 0, TAU, '#fff', 3); ctx.setLineDash([]); } }
-  const e = S.path.p[S.path.p.length - 1], it = [{ y: e[1], f: () => at(e[0], e[1] - 4, S.bite > 0 ? 1.12 : 1, () => drawTree(0, 0, S.cake / S.cakeMax, t)) }];
-  S.tw.forEach(w => it.push({ y: w.y, f: () => { if (w.boost) circ(w.x, w.y + 2, 32, 'rgba(255,201,74,.28)'); drawTower(w.k, w.x, w.y - 3, w.born < .3 ? back(w.born / .3) : 1, { t: t + w.c, lv: w.lv, rec: w.rec }); if (w.nap > 0) { circ(w.x, w.y, 32, 'rgba(90,70,143,.45)'); text('Z', w.x + 10, w.y - 26 + Math.sin(t * 4) * 3, 24, '#fff', 'center', INK); text('Z', w.x + 26, w.y - 42 + Math.sin(t * 4 + 1) * 3, 17, '#fff', 'center', INK); } } }));
-  S.fo.forEach(f => it.push({ y: f.y, f: () => {
-    const s = f.k === 'boss' ? 1.55 : 1; drawFoe(f.k, f.x, f.y - 8 - (s - 1) * 26, s * (f.hit > 0 ? 1.07 : 1), f.t, { left: f.left, slow: f.slow > 0 });
-    if (f.hp < f.max) { const w = f.k === 'boss' ? 70 : 36, y = f.y - (f.k === 'boss' ? 94 : f.k === 'twins' ? 74 : 60); box(f.x - w / 2, y, w, 6, 3, '#fff', 3.5); box(f.x - w / 2, y, Math.max(3, w * (1 - f.hp / f.max)), 6, 3, MINT); } // 睡意條
-    if (f.stun > 0) { text('Z', f.x + 14, f.y - 50 + Math.sin(t * 6) * 3, 20, '#d9c8fb', 'center', INK); text('z', f.x + 27, f.y - 62 + Math.sin(t * 6 + 1) * 3, 15, '#d9c8fb', 'center', INK); }
-    if (f.mark > 0) circ(f.x - 20, f.y - 34, 5.5, '#aedccd', 3.4);
-    if (f.love > 0) { const y = f.y - 74; circ(f.x - 4, y, 5, JAM); circ(f.x + 4, y, 5, JAM); poly([[f.x - 9, y + 2], [f.x + 9, y + 2], [f.x, y + 12]], JAM); } } }));
-  S.fx.filter(f => f.kind === 'sleep').forEach(f => it.push({ y: f.y, f: () => { ctx.save(); ctx.globalAlpha = Math.min(1, f.l * 2); ctx.translate(f.x, f.y + 12); ctx.rotate((f.left ? 1 : -1) * Math.min(1, (f.m - f.l) * 4) * 1.4); drawFoe(f.k, 0, -20, f.k === 'boss' ? 1.4 : .95, 0, { left: f.left }); ctx.restore(); for (let i = 0; i < 2; i++) text('Z', f.x + 12 + i * 13, f.y - 24 - (f.m - f.l) * 34 - i * 14, 15 + i * 5, '#fff', 'center', INK); } }));
+    if (hc >= 0 && hr >= 0 && hc < COLS && hr < ROWS) { const ok = canPlace(hc, hr); if (ok) { showRange(TOWERS[S.pick], hc, hr, 1); ctx.globalAlpha = .75; drawTower(S.pick, cellX(hc), cellY(hr) - 3, 1.08, { t }); ctx.globalAlpha = 1; } } }
+  if (S.sel) showRange(TOWERS[S.sel.k], S.sel.c, S.sel.r, LV_RANGE[S.sel.lv - 1]);
+  const it = [], zs = S.vs && (!NET.on || netRole() === 'z');
+  S.rows.forEach(r => { it.push({ y: cellY(r) - 1, f: () => at(TREE_X, cellY(r) - 2, (S.bite > 0 && S.biteR === r ? .84 : .74), () => fastTree(S.cake / S.cakeMax, t + r)) }); it.push({ y: cellY(r) - 30, f: () => fastPortal(PORTAL + 4, cellY(r) - 6, t + r, zs && S.zr === r && !S.over) }); });
+  S.tw.forEach(w => it.push({ y: w.y, f: () => {
+    const mx = hpMax(w), hurt = w.hp < mx * .5; if (w.boost) circ(w.x, w.y + 2, 34, 'rgba(255,201,74,.28)'); drawTower(w.k, w.x + (w.bitten > 0 ? Math.sin(t * 60) * 1.6 : 0), w.y - 3, (w.born < .3 ? back(w.born / .3) : 1) * 1.08, { t: t + w.c, lv: w.lv, rec: w.rec, sad: hurt, low: TOWERS[w.k].trap && w.cd > 1 });
+    if (w.hp < mx - 1) { box(w.x - 20, w.y - 48, 40, 6, 3, '#4a3458', 3); box(w.x - 20, w.y - 48, Math.max(3, 40 * w.hp / mx), 6, 3, hurt ? '#ff8f6b' : '#8fdc78'); }
+    if (TOWERS[w.k].trap && w.cd > 1) { const q = 1 - w.cd / TOWERS[w.k].rate; arc(w.x + 24, w.y - 30, 7, 0, TAU, INK, 6); arc(w.x + 24, w.y - 30, 7, -1.57, -1.57 + TAU * clamp(q, .02, 1), BUTTER, 3); }
+    if (w.nap > 0) { circ(w.x, w.y, 34, 'rgba(90,70,143,.45)'); text('Z', w.x + 10, w.y - 26 + Math.sin(t * 4) * 3, 24, '#fff', 'center', INK); text('Z', w.x + 26, w.y - 42 + Math.sin(t * 4 + 1) * 3, 17, '#fff', 'center', INK); } } }));
+  S.fo.forEach(f => it.push({ y: cellY(f.r) + f.off / 10 + 1, f: () => {
+    const F = FOES[f.k], s = (F.big ? 1.5 : f.k === 'bed' ? 1.12 : 1.1) * (f.hit > 0 ? 1.06 : 1), top = f.y - (F.big ? 104 : f.k === 'twins' || f.k === 'clock' ? 84 : f.k === 'mini' ? 44 : 70), in2 = clamp(f.d / 34, 0, 1); ctx.save(); ctx.globalAlpha = in2 * (f.fade ? .32 : 1); if (f.jt > 0) ell(f.x, cellY(f.r) + 24, 16, 4, 'rgba(45,27,61,.3)');
+    drawFoe(f.k === 'umbrella' && !(f.sh > 0) ? 'umbrella0' : f.k, f.x, f.y - 8 - (s - 1) * 26 + (1 - in2) * 8, s * (.55 + in2 * .45), f.t, { left: true, slow: f.slow > 0, eat: f.eat > 0 });
+    if (f.hp < f.max) { const w = F.big ? 72 : 36; box(f.x - w / 2, top, w, 6, 3, '#fff', 3.5); box(f.x - w / 2, top, Math.max(3, w * (1 - f.hp / f.max)), 6, 3, MINT); } ctx.restore(); // 睡意條
+    if (f.stun > 0) { text('Z', f.x + 14, top + 10 + Math.sin(t * 6) * 3, 20, '#d9c8fb', 'center', INK); text('z', f.x + 27, top - 2 + Math.sin(t * 6 + 1) * 3, 15, '#d9c8fb', 'center', INK); }
+    if (f.mark > 0) circ(f.x + 24, top + 4, 5.5, '#aedccd', 3.4);
+    if (f.love > 0) { const y = top - 14; circ(f.x - 4, y, 5, JAM); circ(f.x + 4, y, 5, JAM); poly([[f.x - 9, y + 2], [f.x + 9, y + 2], [f.x, y + 12]], JAM); } } }));
+  S.fx.filter(f => f.kind === 'sleep').forEach(f => it.push({ y: f.y, f: () => { ctx.save(); ctx.globalAlpha = Math.min(1, f.l * 2); ctx.translate(f.x, f.y + 12); ctx.rotate(Math.min(1, (f.m - f.l) * 4) * 1.4); drawFoe(f.k === 'umbrella' ? 'umbrella0' : f.k, 0, -20, FOES[f.k].big ? 1.4 : 1, 0, { left: true }); ctx.restore(); for (let i = 0; i < 2; i++) text('Z', f.x + 12 + i * 13, f.y - 24 - (f.m - f.l) * 34 - i * 14, 15 + i * 5, '#fff', 'center', INK); } }));
   it.sort((a, b) => a.y - b.y).forEach(q => q.f());
-  for (const b of S.sh) { if (b.roll) { ell(b.x, b.y + 15, 16, 5, 'rgba(45,27,61,.3)'); ctx.save(); ctx.translate(b.x, b.y - 3); ctx.rotate(b.d / 17); vol('#e3e06a', 5, pCirc(0, 0, 16), { d: 5 }); [[-6, -5], [6, -3], [0, 7]].forEach(q => circ(q[0], q[1], 1.8, 'rgba(120,130,20,.5)')); leaf(0, -15, 10, 5, -.4, LEAF, 0); ctx.restore(); } else if (b.k === 'pomeg') circ(b.x, b.y, 5, '#ff5f7d', 3.6); else if (b.k === 'lavender') { circ(b.x, b.y, 8, '#c9b6fa', 4); text('z', b.x, b.y, 12, '#fff', 'center', INK); } else if (b.k === 'clover') at(b.x, b.y, .5, () => [0, 1, 2, 3].forEach(i => { const a = i * 1.571 + b.x / 20; circ(Math.cos(a) * 7, Math.sin(a) * 7, 7, '#8fdc78', 4); })); else if (b.k === 'euca') circ(b.x, b.y, 6.5, '#aedccd', 4); else if (b.k === 'bamboo') { const a = Math.atan2(b.ty - b.y, b.tx - b.x); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a); line([[-22, 0], [-6, 0]], 'rgba(255,255,255,.6)', 4); leaf(-12, 0, 28, 6, 0, '#a5d468'); ctx.restore(); } else if (b.k === 'lily') bell(b.x, b.y, .42, '#fff', b.x / 30); else if (b.k === 'mint') leaf(b.x - 8, b.y, 17, 7, .3, '#a5ead0', 0); else if (b.k === 'foxtail') ell(b.x, b.y, 5.5, 3.6, '#ffe08a', 3.2); else { ell(b.tx, b.ty + 16, 10, 4, 'rgba(45,27,61,.3)'); flower(b.x - 6, b.y, 1.3, '#a59bf0'); flower(b.x + 6, b.y - 2, 1.3, '#aac8ff'); flower(b.x, b.y + 6, 1.3, '#f7b6d6'); } }
+  for (const b of S.sh) { if (b.roll) { ell(b.x, b.y + 15, 16, 5, 'rgba(45,27,61,.3)'); ctx.save(); ctx.translate(b.x, b.y - 3); ctx.rotate(b.x / 17); vol('#e3e06a', 5, pCirc(0, 0, 16), { d: 5 }); [[-6, -5], [6, -3], [0, 7]].forEach(q => circ(q[0], q[1], 1.8, 'rgba(120,130,20,.5)')); leaf(0, -15, 10, 5, -.4, LEAF, 0); ctx.restore(); } else if (b.k === 'pomeg') circ(b.x, b.y, 5, '#ff5f7d', 3.6); else if (b.k === 'lavender') { circ(b.x, b.y, 8, '#c9b6fa', 4); text('z', b.x, b.y, 12, '#fff', 'center', INK); } else if (b.k === 'clover') at(b.x, b.y, .5, () => [0, 1, 2, 3].forEach(i => { const a = i * 1.571 + b.x / 20; circ(Math.cos(a) * 7, Math.sin(a) * 7, 7, '#8fdc78', 4); })); else if (b.k === 'euca') circ(b.x, b.y, 6.5, '#aedccd', 4); else if (b.k === 'bamboo') { ctx.save(); ctx.translate(b.x, b.y); line([[-22, 0], [-6, 0]], 'rgba(255,255,255,.6)', 4); leaf(-12, 0, 28, 6, 0, '#a5d468'); ctx.restore(); } else if (b.k === 'lily') bell(b.x, b.y, .42, '#fff', b.x / 30); else if (b.k === 'mint') leaf(b.x - 8, b.y, 17, 7, .3, '#a5ead0', 0); else if (b.k === 'foxtail') ell(b.x, b.y, 5.5, 3.6, '#ffe08a', 3.2); else { ell(b.tx, b.ty + 16, 10, 4, 'rgba(45,27,61,.3)'); flower(b.x - 6, b.y, 1.3, '#a59bf0'); flower(b.x + 6, b.y - 2, 1.3, '#aac8ff'); flower(b.x, b.y + 6, 1.3, '#f7b6d6'); } }
   for (const f of S.fx) { const a = f.l / f.m; if (f.kind === 'beam') { const an = Math.atan2(f.y2 - f.y, f.x2 - f.x), len = Math.hypot(f.x2 - f.x, f.y2 - f.y); ctx.globalAlpha = Math.min(1, a * 1.6); for (let i = 0; i < 4; i++) { const q = (1 - a) * .8 + i * .16; if (q > 1) continue; arc(f.x + Math.cos(an) * len * q, f.y + Math.sin(an) * len * q, 13 + q * 13, an - .9, an + .9, INK, 8); arc(f.x + Math.cos(an) * len * q, f.y + Math.sin(an) * len * q, 13 + q * 13, an - .9, an + .9, f.c, 4.5); } } else if (f.kind === 'ring') { ctx.globalAlpha = a; arc(f.x, f.y, f.R * (1 - a * .7), 0, TAU, f.c, 7); } else if (f.kind === 'zap') { ctx.globalAlpha = a; const mx = (f.x + f.x2) / 2, my = (f.y + f.y2) / 2 - 16; line([[f.x, f.y], [mx, my], [f.x2, f.y2]], INK, 9); line([[f.x, f.y], [mx, my], [f.x2, f.y2]], '#e8f26a', 5); circ(f.x2, f.y2, 9, '#fff'); } else if (!f.kind) { ctx.globalAlpha = a; circ(f.x, f.y, f.r, f.c); } } ctx.globalAlpha = 1;
   for (const p of S.pops) { ctx.globalAlpha = Math.min(1, p.l * 2); text(p.s, p.x, p.y, 17, p.c, 'center', INK); } ctx.globalAlpha = 1; ctx.restore();
   hud();
@@ -219,7 +237,7 @@ function result() {
     else { drawFoe('cap', CX - 80, 340, 1.3, 0, {}); drawTree(CX, 334, 1, G.t); drawFoe('slipper', CX + 80, 340, 1.3, 0, { left: 1 }); }
     if (a > .5) { btn(CX - 214, 430, 200, 56, '回到地圖', to('map'), '#f7a8c4'); if (S.lv < LEVELS.length - 1) btn(CX + 14, 430, 200, 56, '下一關', () => go(() => { G.page = S.lv + 1 >= 10 ? 1 : 0; enterLevel(S.lv + 1); })); else btn(CX + 14, 430, 200, 56, '再玩一次', () => go(() => startLevel(S.lv))); }
   } else {
-    text('果子被吃光了…', CX, 132, 36, INK, 'center'); drawFoe('boss', CX, 270, 1.9, G.t, {}); text(S.diff === 'easy' ? '試試升級夥伴，或是用牠們最愛的香味' : '太難的話，可以到設定調低難度', CX, 368, 17, '#6a567a', 'center');
+    text('果子被吃光了…', CX, 132, 36, INK, 'center'); drawFoe('boss', CX, 270, 1.9, G.t, { eat: 1 }); text(S.diff === 'easy' ? '每一排都要有人守，前面放芋頭大叔擋著' : '太難的話，可以到設定調低難度', CX, 368, 17, '#6a567a', 'center');
     if (a > .5) { btn(CX - 220, 430, 138, 56, '地圖', to('map'), '#f7a8c4'); btn(CX - 69, 430, 138, 56, '調難度', () => go(() => { G.from = 'map'; G.scr = 'set'; }), MINT); btn(CX + 82, 430, 138, 56, '再試一次', () => go(() => startLevel(S.lv))); }
   }
   ctx.restore();

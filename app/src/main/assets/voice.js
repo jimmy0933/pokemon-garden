@@ -20,6 +20,8 @@ const INTRO = {
   pomelo:   { line: '哈哈哈，我是柚子爺爺！想當年，我從山頂一路滾到山腳。讓開讓開，爺爺要滾過去囉！', tr: '豪爽、愛講古', li: '滾下坡', ha: '樓梯', p: .65, r: .95 },
   pomeg:    { line: '我們是石榴三姊妹！大姊、二姊，還有小妹！一次對付三隻，誰都別想溜走！', tr: '團結、愛熱鬧', li: '一起行動', ha: '落單', p: 1.5, r: 1.18 },
   clover:   { line: '恭喜你！能找到我，表示你今天會有好運。待在我旁邊，露珠會變多喔。真的，我從來不騙人。', tr: '樂天、好運', li: '驚喜', ha: '三片葉子的玩笑', p: 1.35, r: 1.02 },
+  taro:     { line: '嗯。我是芋頭大叔。皮厚，話少。你們躲在我後面就好，讓牠們慢慢啃，我不痛。真的不痛，只有一點點癢。', tr: '可靠、話少', li: '軟軟的泥土', ha: '甜湯', p: .6, r: .82 },
+  mimosa:   { line: '那個，我是含羞草妹妹。請、請不要突然靠近我！我會嚇到，然後緊緊抱住你。對不起，我先躲起來一下。', tr: '害羞、力氣大', li: '安靜的角落', ha: '被戳', p: 1.6, r: .98 },
   cap:      { line: '呼嚕嚕，我是睡帽殭屍。我沒有要偷吃，我只是在夢裡聞到香香的。咦，這裡是哪裡呀？', tr: '迷糊', li: '甜甜的花香', ha: '找不到枕頭', p: .75, r: .82 },
   slipper:  { line: '咻！我是拖鞋殭屍！左腳叫蹦蹦，右腳叫跳跳。不是我跑得快，是拖鞋自己在跑啦！', tr: '停不下來', li: '滑行', ha: '地毯', p: 1.15, r: 1.3 },
   blanket:  { line: '嗯，好暖。我是棉被殭屍，從去年冬天就沒有離開過這條棉被。不要拉，會冷。', tr: '慢吞吞', li: '暖呼呼', ha: '洗棉被', p: .6, r: .75 },
@@ -28,6 +30,15 @@ const INTRO = {
   mini:     { line: '我是小小殭屍！小熊說牠也想吃果子。那個，可以先講三個故事給我聽嗎？', tr: '愛撒嬌', li: '床邊故事', ha: '關燈', p: 1.75, r: 1.05 },
   bubble:   { line: '啵啵啵，我是泡泡殭屍。我的夢太大了，裝不下，就變成泡泡跑出來。小心，不要戳破喔。', tr: '愛做夢', li: '飄來飄去', ha: '尖尖的東西', p: 1.2, r: .88 },
   clock:    { line: '鈴鈴鈴！糟糕，要遲到了！我是鬧鐘殭屍。大家快一點，快一點！咦，今天是放假嗎？', tr: '緊張', li: '準時', ha: '貪睡鍵', p: 1.1, r: 1.35 },
+  tramp:    { line: '蹦！蹦！蹦！我是彈簧殭屍！床墊把我彈出來以後，我就停不下來啦！前面的，小心頭頂喔！', tr: '精力旺盛', li: '高高的地方', ha: '天花板', p: 1.25, r: 1.25 },
+  umbrella: { line: '你好，我是雨傘殭屍。今天夢裡會下雨，所以我帶了傘。咦，為什麼掉下來的是鈴鐺呀？', tr: '準備周到', li: '踩水窪', ha: '大風', p: 1.05, r: .95 },
+  cloud:    { line: '呼，飄呀飄。我是雲朵殭屍，躺著就能移動，最棒了。只有一個問題，請問，要怎麼下去？', tr: '悠哉', li: '軟綿綿', ha: '打雷', p: 1.1, r: .78 },
+  snore:    { line: '呼嚕，呼嚕。我是打呼殭屍。別人說我的打呼聲會傳染，怎麼可能，呼嚕。你看，你也睏了吧？', tr: '睡很熟', li: '遮光眼罩', ha: '耳塞', p: .55, r: .75 },
+  milk:     { line: '來，喝一杯熱牛奶吧！我是牛奶殭屍，大家累了都來找我。喝完嘴巴要擦，不然會有白鬍子喔。', tr: '像媽媽', li: '餅乾配牛奶', ha: '打翻杯子', p: 1.2, r: .95 },
+  ghost:    { line: '嗚，我是鬼！騙你的，我是床單殭屍。其實我很怕鬼，所以才躲在床單裡。你剛剛有看到我嗎？', tr: '膽小、愛演', li: '捉迷藏', ha: '真的鬼', p: 1.3, r: .85 },
+  music:    { line: '叮叮咚，叮叮咚。我是音樂盒殭屍。聽到這首歌，小朋友們就會跑過來。你要不要也一起跳舞？', tr: '優雅', li: '旋轉', ha: '發條斷掉', p: 1.4, r: .9 },
+  bed:      { line: '讓一讓，讓一讓！滑輪床殭屍來了！刷牙不用下床，吃飯不用下床，連散步也不用下床！', tr: '懶到有創意', li: '下坡路', ha: '樓梯', p: .85, r: 1.18 },
+  duke:     { line: '九萬九千九百九十七，九萬九千九百九十八。啊，被你打斷了。我是失眠伯爵，只好從第一隻羊重新數起。', tr: '優雅、黑眼圈', li: '月光', ha: '數到一半被打斷', p: .5, r: .88 },
   boss:     { line: '嗯哼，我是大胃王。我在夢裡參加吃到飽大賽，已經連續一百個晚上第一名。今天的果子，看起來很好吃。', tr: '貪吃、有禮貌', li: '第二份甜點', ha: '小盤子', p: .45, r: .8 }
 };
 const CHARS = () => T_ORDER.concat(F_ORDER);
@@ -67,10 +78,10 @@ function drawIntro() {
   btn(W - 328, 14, 150, 44, VO.auto ? '停止輪播' : '全部聽一遍', () => { VO.auto = !VO.auto; if (VO.auto) introGo('lily', true); else hush(); }, VO.auto ? JAM : BUTTER, { size: 17 });
   if (VO.auto && ok && !VO.on && VO.end && t - VO.end > .9) { const L = C.filter(charOpen), i = L.indexOf(k); if (i === L.length - 1) { VO.auto = false; VO.end = null; } else introGo(L[i + 1], true); }
   // 舞台
-  const w = Math.min(W - 40, 1180), x = CX - w / 2, sw = w * .4, sy = 74, sh = 398; box(x, sy, sw, sh, 20, foe ? '#4a3a7d' : '#bfe3a5', 6); ctx.save(); ctx.beginPath(); pBox(x, sy, sw, sh, 20)(ctx); ctx.clip(); const mx = x + sw / 2, gy = sy + sh - 78;
+  const w = Math.min(W - 40, 1180), x = CX - w / 2, sw = w * .4, sy = 74, sh = 372; box(x, sy, sw, sh, 20, foe ? '#4a3a7d' : '#bfe3a5', 6); ctx.save(); ctx.beginPath(); pBox(x, sy, sw, sh, 20)(ctx); ctx.clip(); const mx = x + sw / 2, gy = sy + sh - 78;
   if (foe) { for (let i = 0; i < 22; i++) star(x + 14 + (i * 97) % (sw - 28), sy + 16 + (i * 53) % 200, 2 + i % 3, 'rgba(255,255,255,.6)'); circ(x + sw - 60, sy + 54, 30, '#ffe9a8'); circ(x + sw - 72, sy + 46, 26, '#4a3a7d'); ell(mx, gy + 66, sw * .75, 90, '#7d6bb5'); }
   else { ctx.save(); ctx.translate(mx, gy - 80); ctx.rotate(t * .1); for (let i = 0; i < 12; i++) { ctx.rotate(TAU / 12); poly([[0, 0], [-60, -520], [60, -520]], 'rgba(255,255,255,.3)'); } ctx.restore(); ell(mx, gy + 66, sw * .75, 90, '#6fae58'); for (let i = 0; i < 9; i++) flower(x + 20 + i * (sw - 40) / 8, gy + 34 + (i * 37) % 34, .9, ['#ffc2d6', '#fff', '#ffe08a'][i % 3]); }
-  const inn = clamp((t - (G.whoT || 0)) / .35, 0, 1), tk = talking(), hop = tk ? Math.abs(Math.sin(t * 7)) * 7 : 0, big = Math.min(3.5, sw / 118) * (k === 'boss' ? .95 : k === 'twins' || k === 'bubble' ? .86 : 1) * back(inn), by = gy + 22 - 27 * big - hop;
+  const inn = clamp((t - (G.whoT || 0)) / .35, 0, 1), tk = talking(), hop = tk ? Math.abs(Math.sin(t * 7)) * 7 : 0, big = Math.min(3.5, sw / 118) * (['taro', 'bed', 'twins', 'bubble', 'duke', 'clock'].includes(k) ? .84 : .96) * back(inn), by = gy + 22 - 27 * big - hop;
   if (ok) { if (foe) drawFoe(k, mx, by, big * (tk ? 1 + Math.sin(t * 14) * .015 : 1), t, {}); else drawTower(k, mx, by, big, { t, look: 1 + Math.floor(t / 4) % 3, rec: tk && Math.sin(t * 15) > 0 ? .04 : 0 }); } else drawShade(k, foe, mx, by, big);
   if (tk && VO.mode !== 'text') for (let i = 0; i < 3; i++) { const a = (t * 1.4 + i / 3) % 1; ctx.globalAlpha = 1 - a; [-1, 1].forEach(s => arc(mx, by, 80 + a * 60, s > 0 ? -.35 : Math.PI - .35, s > 0 ? .35 : Math.PI + .35, '#fff', 4)); ctx.globalAlpha = 1; }
   ctx.restore(); hit(x, sy, sw, sh, () => { if (ok) introGo(k, true); });
@@ -80,37 +91,39 @@ function drawIntro() {
   else {
     text(D.n, px + 26, sy + 38, 32, INK); const nx = px + 40 + textW(D.n, 32); if (fl) { const s = (foe ? '最愛' : '') + FLAVORS[fl][0] + '香', v = textW(s, 15) + 46; box(nx, sy + 23, v, 30, 14, FLAVORS[fl][1], 3.5); flavorIcon(fl, nx + 19, sy + 38, .76); text(s, nx + 36, sy + 39, 15, INK); }
     const say = VO.on && VO.k === k; btn(px + pw - 128, sy + 16, 104, 46, say ? '停止' : '聽聲音', () => { VO.auto = false; if (say) hush(); else introGo(k, true); }, say ? '#f7a8c4' : MINT, { size: 18 });
-    box(px + 22, sy + 80, pw - 44, 172, 16, '#fff', 4); poly([[px + 24, sy + 130], [px + 6, sy + 144], [px + 24, sy + 156]], '#fff', 4); ctx.fillStyle = '#fff'; ctx.fillRect(px + 23, sy + 128, 8, 30);
-    const n = say && !VO.wait ? Math.ceil(clamp((t - VO.t0) / (VO.dur * .92), 0, 1) * q.line.length) : say ? 0 : q.line.length; wrap(q.line.slice(0, n), px + 42, sy + 108, pw - 84, 19, 30, INK);
-    if (say && VO.wait) text('…', px + 42, sy + 108, 24, INK);
-    [['個性', q.tr], ['喜歡', q.li], ['討厭', q.ha]].forEach((a, i) => { const cw = (pw - 44 - 20) / 3, bx = px + 22 + i * (cw + 10); box(bx, sy + 268, cw, 58, 12, ['#ffe9c2', '#d6f3d0', '#ffd9e0'][i], 3.5); text(a[0], bx + cw / 2, sy + 283, 13, '#8a7396', 'center'); text(a[1], bx + cw / 2, sy + 307, Math.min(16, cw / (a[1].length + .6)), INK, 'center'); });
-    wrap((foe ? '特點：' : '能力：') + D.d, px + 26, sy + 350, pw - 52, 16, 22, '#6a567a');
-    if (VO.hint && SAVE.voice) wrap(VO.hint, px + 26, sy + 378, pw - 52, 12, 15, '#b0567a');
+    box(px + 22, sy + 76, pw - 44, 152, 16, '#fff', 4); poly([[px + 24, sy + 130], [px + 6, sy + 144], [px + 24, sy + 156]], '#fff', 4); ctx.fillStyle = '#fff'; ctx.fillRect(px + 23, sy + 128, 8, 30);
+    const n = say && !VO.wait ? Math.ceil(clamp((t - VO.t0) / (VO.dur * .92), 0, 1) * q.line.length) : say ? 0 : q.line.length; wrap(q.line.slice(0, n), px + 42, sy + 100, pw - 84, 19, 30, INK);
+    if (say && VO.wait) text('…', px + 42, sy + 100, 24, INK);
+    [['個性', q.tr], ['喜歡', q.li], ['討厭', q.ha]].forEach((a, i) => { const cw = (pw - 44 - 20) / 3, bx = px + 22 + i * (cw + 10); box(bx, sy + 240, cw, 56, 12, ['#ffe9c2', '#d6f3d0', '#ffd9e0'][i], 3.5); text(a[0], bx + cw / 2, sy + 255, 13, '#8a7396', 'center'); text(a[1], bx + cw / 2, sy + 279, Math.min(16, cw / (a[1].length + .6)), INK, 'center'); });
+    wrap((foe ? '特點：' : '能力：') + D.d, px + 26, sy + 318, pw - 52, 15, 20, '#6a567a');
+    if (VO.hint && SAVE.voice) wrap(VO.hint, px + 26, sy + 357, pw - 52, 11, 13, '#b0567a');
   }
   // 名單
-  const n = C.length, cw = Math.min(52, w / n), x0 = CX - cw * n / 2; C.forEach((c, i) => { const cx = x0 + cw * (i + .5), on = c === k, o2 = charOpen(c), y = 532 - (on ? 6 : 0); box(cx - cw / 2 + 2, y - 28, cw - 4, 62, 10, on ? BUTTER : isFoe(c) ? '#d9d2f2' : '#dff2cf', on ? 5 : 3); const s = (cw - 6) / 74; o2 ? isFoe(c) ? drawFoe(c, cx, y + 4, s * (c === 'twins' || c === 'bubble' ? .85 : 1), 0, {}) : drawTower(c, cx, y + 4, s, { t: 0 }) : drawShade(c, isFoe(c), cx, y + 4, s); hit(cx - cw / 2, y - 30, cw, 68, () => { VO.auto = false; introGo(c, true); }); });
+  [T_ORDER, F_ORDER].forEach((A, row) => { const cw = Math.min(62, w / A.length), x0 = CX - cw * A.length / 2, y = 482 + row * 58; A.forEach((c, i) => { const cx = x0 + cw * (i + .5), on = c === k, o2 = charOpen(c), s = Math.min(.62, (cw - 5) / 78); box(cx - cw / 2 + 2, y - 26 - (on ? 3 : 0), cw - 4, 52, 10, on ? BUTTER : row ? '#d9d2f2' : '#dff2cf', on ? 5 : 3); o2 ? row ? drawFoe(c, cx, y + 3, s * (c === 'twins' || c === 'bubble' || c === 'bed' || c === 'duke' ? .85 : 1), 0, {}) : drawTower(c, cx, y + 3, s, { t: 0 }) : drawShade(c, row, cx, y + 3, s); hit(cx - cw / 2, y - 28, cw, 56, () => { VO.auto = false; introGo(c, true); }); }); });
 }
 
 // ---------- 出場植物挑選（最多 8 種） ----------
 const DECK = 8;
 function deckFor(avail) { if (avail.length <= DECK) return avail; const s = (Array.isArray(SAVE.deck) ? SAVE.deck : []).filter((k, i, a) => avail.includes(k) && a.indexOf(k) === i).slice(0, DECK); if (!s.length) return avail.slice(0, DECK); return s; }
 function autoDeck(avail, pool) {
-  const love = {}; pool.forEach(k => { love[FOES[k].love] = (love[FOES[k].love] || 0) + 1; }); const base = ['lotus', 'lily'];
+  const love = {}; pool.forEach(k => { love[FOES[k].love] = (love[FOES[k].love] || 0) + 1; }); const base = ['lotus', 'lily', 'taro'].filter(k => avail.includes(k));
   const sc = k => (TOWERS[k].fl ? (love[TOWERS[k].fl] || 0) * 1.2 : 2.2) + TOWERS[k].cost / 90; const rest = avail.filter(k => !base.includes(k)).sort((a, b) => sc(b) - sc(a)), out = base.slice(), per = {};
   for (const k of rest) { if (out.length >= DECK) break; const f = TOWERS[k].fl || '-'; if ((per[f] || 0) >= 2) continue; per[f] = (per[f] || 0) + 1; out.push(k); } for (const k of rest) if (out.length < DECK && !out.includes(k)) out.push(k); return T_ORDER.filter(k => out.includes(k));
 }
-function enterLevel(lv) { const a = towersFor(lv); if (a.length <= DECK) return startLevel(lv); openDeck({ avail: a, pool: LEVELS[lv].pool, title: '第 ' + (lv + 1) + ' 關　' + LEVELS[lv].n, back: 'map', ok: '出發', fn: () => startLevel(lv) }); }
-function openDeck(o) { G.deck = o; o.sel = deckFor(o.avail); if (!Array.isArray(SAVE.deck)) o.sel = autoDeck(o.avail, o.pool); else for (const k of autoDeck(o.avail, o.pool)) if (o.sel.length < DECK && !o.sel.includes(k)) o.sel.push(k); G.scr = 'deck'; }
+function enterLevel(lv) { const a = towersFor(lv); if (a.length <= DECK) return startLevel(lv); openDeck({ avail: a, pool: LEVELS[lv].pool.concat(LEVELS[lv].boss || []).filter((k, i, a) => a.indexOf(k) === i), title: '第 ' + (lv + 1) + ' 關　' + LEVELS[lv].n, back: 'map', ok: '出發', fn: () => startLevel(lv) }); }
+function openDeck(o) { G.deck = o; G.dk = null; if (o.z) o.sel = zDeck().slice(); else { o.sel = deckFor(o.avail); if (!Array.isArray(SAVE.deck)) o.sel = autoDeck(o.avail, o.pool); else for (const k of autoDeck(o.avail, o.pool)) if (o.sel.length < DECK && !o.sel.includes(k)) o.sel.push(k); } G.scr = 'deck'; }
 function drawDeck() {
-  const o = G.deck; drawNight(); topBar('挑選植物', o.back); text(o.title, W - 24, 38, 20, '#fff', 'right', INK); const w = Math.min(W - 40, 1060), x = CX - w / 2, cols = 8, g = 8, cw = (w - 40 - g * 7) / cols, ch = 122; card(x, 74, w, 294);
-  T_ORDER.forEach((k, i) => {
-    const T = TOWERS[k], cx = x + 20 + (i % cols) * (cw + g), y = 92 + Math.floor(i / cols) * (ch + 12), ok = o.avail.includes(k), on = o.sel.includes(k); box(cx, y, cw, ch, 12, !ok ? '#b9aec4' : on ? BUTTER : '#fff', on ? 6 : 4);
-    if (!ok) { drawShade(k, false, cx + cw / 2, y + 50, .85); text('？？？', cx + cw / 2, y + ch - 24, 14, INK, 'center'); return; } drawTower(k, cx + cw / 2, y + 44, .92, { t: on ? G.t + i : 0 }); if (T.fl) flavorIcon(T.fl, cx + 15, y + 15, .66); if (on) at(cx + cw - 14, y + 14, 1, () => { circ(0, 0, 9, MINT, 3); line([[-4, 0], [-1, 4], [5, -4]], INK, 2.6); });
-    text(T.n, cx + cw / 2, y + ch - 33, Math.min(15, cw / 4.5), INK, 'center'); at(cx + cw / 2 - 15, y + ch - 14, .5, () => ICON.dew(1)); text('' + T.cost, cx + cw / 2 - 4, y + ch - 13, 15, INK);
+  const o = G.deck, all = o.z ? o.avail : T_ORDER, D = o.z ? FOES : TOWERS; drawNight(); topBar(o.z ? '挑選殭屍' : '挑選植物', o.back); text(o.title, W - 24, 38, 20, '#fff', 'right', INK); const w = Math.min(W - 40, 1140), x = CX - w / 2, cols = 9, g = 7, cw = (w - 36 - g * 8) / cols, ch = 122; card(x, 74, w, 294);
+  all.forEach((k, i) => {
+    const T = D[k], cx = x + 18 + (i % cols) * (cw + g), y = 92 + Math.floor(i / cols) * (ch + 12), ok = o.avail.includes(k), on = o.sel.includes(k), fl = o.z ? T.love : T.fl; box(cx, y, cw, ch, 12, !ok ? '#b9aec4' : on ? BUTTER : '#fff', on ? 6 : 4);
+    if (!ok) { drawShade(k, false, cx + cw / 2, y + 50, .85); text('？？？', cx + cw / 2, y + ch - 24, 14, INK, 'center'); return; } if (o.z) drawFoe(k, cx + cw / 2, y + 48, Math.min(.92, cw / 112), on ? G.t + i : 0, { left: true }); else drawTower(k, cx + cw / 2, y + 44, Math.min(.92, cw / 98), { t: on ? G.t + i : 0 }); if (fl) flavorIcon(fl, cx + 15, y + 15, .66); if (on) at(cx + cw - 14, y + 14, 1, () => { circ(0, 0, 9, MINT, 3); line([[-4, 0], [-1, 4], [5, -4]], INK, 2.6); });
+    text(T.n, cx + cw / 2, y + ch - 32, Math.min(15, cw / (T.n.length + .5)), INK, 'center'); at(cx + cw / 2 - 15, y + ch - 14, o.z ? .8 : .5, () => o.z ? energyIcon(.8) : ICON.dew(1)); text('' + (o.z ? VCARD[k] : T.cost), cx + cw / 2 - 4, y + ch - 13, 15, INK);
     hit(cx, y, cw, ch, () => { G.dk = k; if (on) o.sel = o.sel.filter(q => q !== k); else if (o.sel.length < DECK) o.sel = o.sel.concat(k); else { sfx('no'); G.dkFull = G.t; } });
   });
-  const k = G.dk && o.avail.includes(G.dk) ? G.dk : o.sel[0], full = G.t - (G.dkFull || -9) < 1.5, s = full ? '最多帶 8 種，先點一下已選的取消' : k ? TOWERS[k].n + '：' + TOWERS[k].d : '點卡片挑選植物'; box(x, 384, w, 40, 13, full ? '#ffd0d0' : '#fff', 4); text(s, CX, 405, 18, INK, 'center');
-  box(x, 440, w - 330, 130, 16, '#e4dcff', 5); text('會遇到的殭屍和牠們最愛的香味', x + 18, 462, 15, '#6a567a'); const fw = (w - 350) / Math.max(5, o.pool.length); o.pool.forEach((f, i) => { const fx = x + 10 + fw * (i + .5); drawFoe(f, fx - 8, 524, Math.min(.92, fw / 78), G.t + i, {}); flavorIcon(FOES[f].love, fx + fw * .32, 488, .7); });
-  btn(x + w - 314, 440, 150, 56, '自動搭配', () => { o.sel = autoDeck(o.avail, o.pool); }, '#f7a8c4', { size: 19 }); text(o.sel.length + '/' + DECK, x + w - 76, 469, 32, '#fff', 'center', INK);
-  btn(x + w - 314, 510, 314, 60, o.ok, () => { if (!o.sel.length) return sfx('no'); SAVE.deck = T_ORDER.filter(q => o.sel.includes(q)); save(); go(o.fn); }, o.sel.length ? BUTTER : '#cfc5d6', { size: 26 });
+  const k = G.dk && o.avail.includes(G.dk) ? G.dk : o.sel[0], full = G.t - (G.dkFull || -9) < 1.5, s = full ? '最多帶 8 種，先點一下已選的取消' : k ? D[k].n + '：' + D[k].d : '點卡片挑選'; box(x, 384, w, 40, 13, full ? '#ffd0d0' : '#fff', 4); text(s, CX, 405, 18, INK, 'center');
+  box(x, 440, w - 330, 130, 16, '#e4dcff', 5);
+  if (o.z) { text('小提醒', x + 18, 464, 15, '#6a567a'); wrap('便宜的殭屍可以很快佔滿每一排；雲朵和彈簧能越過芋頭；牛奶、鬧鐘要跟大家一起走才划算。', x + 18, 492, w - 366, 17, 26, INK); }
+  else { text('會遇到的殭屍和牠們最愛的香味', x + 18, 462, 15, '#6a567a'); const P = o.pool, fw = (w - 350) / Math.max(5, P.length); P.forEach((f, i) => { const fx = x + 10 + fw * (i + .5); drawFoe(f, fx - 8, 524, Math.min(.88, fw / 92), G.t + i, { left: true }); flavorIcon(FOES[f].love, fx + fw * .32, 488, .7); }); }
+  btn(x + w - 314, 440, 150, 56, o.z ? '預設搭配' : '自動搭配', () => { o.sel = o.z ? VZ0.slice() : autoDeck(o.avail, o.pool); }, '#f7a8c4', { size: 19 }); text(o.sel.length + '/' + DECK, x + w - 76, 469, 32, '#fff', 'center', INK);
+  btn(x + w - 314, 510, 314, 60, o.ok, () => { if (!o.sel.length) return sfx('no'); SAVE[o.z ? 'zdeck' : 'deck'] = all.filter(q => o.sel.includes(q)); save(); go(o.fn); }, o.sel.length ? BUTTER : '#cfc5d6', { size: 26 });
 }

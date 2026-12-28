@@ -1,11 +1,11 @@
 'use strict';
 // 同一個 Wi-Fi 的連線對戰。房主負責算戰局並廣播快照；加入的人只送操作、把快照補間成順暢畫面。
-const NET = { v: 3, on: false, host: false, st: 'idle', msg: '', rooms: {}, num: '', cfg: null, sent: '', mid: 0, ev: [], buf: [], ct: null, tk: 0 };
+const NET = { v: 4, on: false, host: false, st: 'idle', msg: '', rooms: {}, num: '', cfg: null, sent: '', mid: 0, ev: [], buf: [], ct: null, tk: 0 };
 const NLAG = .13, NRATE = 1 / 15;
 const hasNet = () => typeof NativeNet !== 'undefined';
 const vsCfg = () => NET.on && !NET.host ? NET.cfg : SAVE.vs;
-const netRole = () => (vsCfg().flip === NET.host) ? 'z' : 'd'; // 房主坐左邊；flip＝左邊當殭屍
-const seatName = i => NET.on ? ((i === 0) === NET.host ? '你' : '對方') : i ? '右邊玩家' : '左邊玩家';
+const netRole = () => (vsCfg().flip === NET.host) ? 'z' : 'd'; // 房主坐左邊；flip＝房主當殭屍
+const seatName = i => NET.on ? ((i === 0) === NET.host ? '你' : '對方') : '玩家 ' + (i + 1);
 const roomNo = ip => +String(ip).split('.')[3] || 0;
 const roomName = ip => ['鈴蘭', '荷葉', '薄荷', '蒲公英', '繡球', '檸檬', '燈籠草', '楓葉'][roomNo(ip) % 8] + '花園';
 const nsend = o => { if (hasNet()) NativeNet.send(JSON.stringify(o, (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v)); };
@@ -42,7 +42,7 @@ function netMsg(m) {
     if (!play) return;
     if (m.t === 'again') { if (S.over && !G.fade) netAgain(!!m.swap); return; }
     if (S.over || S.paused) return; const z = netRole() === 'd'; // 對方的角色
-    if (z) { if (m.t === 'send' && (own(VCARD, m.k) || own(VSKILL, m.k)) && vsCan(m.k)) vsSend(m.k); return; }
+    if (z) { if (m.t === 'send' && (own(VCARD, m.k) || own(VSKILL, m.k)) && vsCan(m.k)) vsSend(m.k, int(m.r, 0, ROWS - 1) ? m.r : 2); return; }
     if (m.t === 'place') { if (own(TOWERS, m.k) && int(m.c, 0, COLS - 1) && int(m.r, 0, ROWS - 1) && canPlace(m.c, m.r) && S.sugar >= TOWERS[m.k].cost) place(m.k, m.c, m.r); return; }
     const w = S.tw.find(q => q.id === m.id); if (!w) return;
     if (m.t === 'up' && upCost(w) && S.sugar >= upCost(w)) upgrade(w); else if (m.t === 'sell') sell(w);
@@ -71,8 +71,8 @@ function netTick(dt) {
   NET.tk -= dt; if (NET.tk > 0 && !S.over) return; NET.tk = NRATE; if (S.over) S.told = true;
   const v = S.vs;
   nsend({ t: 's', m: S.mid, T: S.t, su: S.sugar, ck: S.cake, en: v.en, pr: v.prep, le: v.left, lv: v.lv, cd: v.cd, da: v.dash, ru: v.rush, se: v.sent, fe: v.fed,
-    tw: S.tw.map(w => [w.id, T_ORDER.indexOf(w.k), w.c, w.r, w.lv, w.nap > 0 ? w.nap : 0, w.rec > 0 ? 1 : 0, w.boost ? 1 : 0, w.paid]),
-    fo: S.fo.map(f => [f.id, F_ORDER.indexOf(f.k), f.d, f.off, f.hp, f.max, (f.slow > 0 ? 1 : 0) + (f.stun > 0 ? 2 : 0) + (f.mark > 0 ? 4 : 0), f.love > 0 ? 1 : 0]),
+    tw: S.tw.map(w => [w.id, T_ORDER.indexOf(w.k), w.c, w.r, w.lv, w.nap > 0 ? w.nap : 0, w.rec > 0 ? 1 : 0, w.boost ? 1 : 0, w.paid, Math.round(w.hp), w.bitten > 0 ? 1 : 0, TOWERS[w.k].trap ? w.cd : 0]),
+    fo: S.fo.map(f => [f.id, F_ORDER.indexOf(f.k), f.d, f.off, f.hp, f.max, (f.slow > 0 ? 1 : 0) + (f.stun > 0 ? 2 : 0) + (f.mark > 0 ? 4 : 0) + (f.sh > 0 ? 8 : 0) + (f.fade ? 16 : 0) + (f.jt > 0 ? 32 : 0) + (f.eat > 0 ? 64 : 0), f.love > 0 ? 1 : 0, f.r]),
     ev: NET.ev, ov: S.over ? S.over.vs : 0, sc: G.score });
   NET.ev = [];
 }
@@ -86,13 +86,13 @@ function netApply(m) {
   const old = new Map(S.tw.map(w => [w.id, w]));
   S.tw = m.tw.slice(0, 66).map(a => {
     const k = T_ORDER[num(a[1], 0, T_ORDER.length - 1)], c = num(a[2], 0, COLS - 1), r = num(a[3], 0, ROWS - 1), lv = num(a[4], 1, 3); let w = old.get(a[0]); if (!TOWERS[k]) throw 0;
-    if (!w) w = { id: a[0], k, c, r, x: cellX(c), y: cellY(r), born: 0, rec: 0, lv }; if (w.lv !== lv) { w.lv = lv; w.born = 0; } w.nap = num(a[5], 0, 9); if (a[6]) w.rec = .2; w.boost = !!a[7]; w.paid = num(a[8], 0, 1e5); return w;
+    if (!w) w = { id: a[0], k, c, r, x: cellX(c), y: cellY(r), born: 0, rec: 0, lv }; if (w.lv !== lv) { w.lv = lv; w.born = 0; } w.nap = num(a[5], 0, 9); if (a[6]) w.rec = .2; w.boost = !!a[7]; w.paid = num(a[8], 0, 1e5); w.hp = num(a[9], 0, 1e5); w.bitten = a[10] ? .15 : 0; w.cd = num(a[11], -99, 99); return w;
   });
   if (S.sel && !S.tw.includes(S.sel)) S.sel = null;
   const fold = new Map(S.fo.map(f => [f.id, f])), at = new Map();
   S.fo = m.fo.slice(0, 400).map(a => {
-    const k = F_ORDER[num(a[1], 0, 8)], d = num(a[2], 0, 1e4), hp = num(a[4], 0, 1e6); let f = fold.get(a[0]); if (!FOES[k]) throw 0;
-    if (!f) f = { id: a[0], k, d, off: num(a[3], -9, 9), t: Math.random() * 9, hit: 0, love: 0, x: -99, y: -99, left: false, hp }; if (hp < f.hp) f.hit = .12; f.hp = hp; f.max = num(a[5], 1, 1e6); f.slow = a[6] & 1; f.stun = a[6] & 2; f.mark = a[6] & 4; if (a[7]) f.love = .3; at.set(f.id, d); return f;
+    const k = F_ORDER[num(a[1], 0, F_ORDER.length - 1)], d = num(a[2], 0, 1e4), hp = num(a[4], 0, 1e6); let f = fold.get(a[0]); if (!FOES[k]) throw 0;
+    if (!f) f = { id: a[0], k, r: num(a[8], 0, ROWS - 1), d, off: num(a[3], -9, 9), t: Math.random() * 9, hit: 0, love: 0, x: -99, y: -99, left: true, jt: 0, hp }; if (hp < f.hp) f.hit = .12; f.hp = hp; f.max = num(a[5], 1, 1e6); f.slow = a[6] & 1; f.stun = a[6] & 2; f.mark = a[6] & 4; f.sh = a[6] & 8; f.fade = !!(a[6] & 16); f.eat = a[6] & 64; if (a[6] & 32) { if (!(f.jt > 0)) f.jt = .7; } else f.jt = 0; if (a[7]) f.love = .3; at.set(f.id, d); return f;
   });
   NET.buf.push({ T, at }); if (NET.buf.length > 30) NET.buf.shift();
   const want = T - NLAG; NET.ct = NET.ct === null || Math.abs(want - NET.ct) > .5 ? want : NET.ct + (want - NET.ct) * .06;
@@ -100,13 +100,13 @@ function netApply(m) {
   for (const e of m.ev.slice(0, 240)) {
     if (e[0] === 'x') sfxSafe(e[1]); else if (e[0] === 'n') S.banner = { t: num(e[1], 0, 2), s: String(e[2]).slice(0, 12) };
     else if (e[0] === 'p') pop(num(e[1], -99, 999), num(e[2], -99, 999), String(e[3]).slice(0, 12), String(e[4])); else if (e[0] === 'b') burst(num(e[1], -99, 999), num(e[2], -99, 999), String(e[3]), num(e[4], 0, 20), num(e[5], 0, 200));
-    else if (e[0] === 's') { const q = e[1]; if (own(TOWERS, q[0])) S.sh.push({ k: q[0], x: num(q[1], -99, 999), y: num(q[2], -99, 999), sx: q[1], sy: q[2], tx: num(q[3], -99, 999), ty: num(q[4], -99, 999), id: q[5], dur: num(q[6], 0, 1), p: 0, age: 0 }); }
-    else if (e[0] === 'r') { const q = e[1]; if (own(TOWERS, q[0])) S.sh.push({ k: q[0], roll: 1, d: num(q[1], 0, 1e4), left: num(q[2], 0, 1000), x: -99, y: -99 }); }
+    else if (e[0] === 's') { const q = e[1]; if (own(TOWERS, q[0])) { const x = num(q[1], -99, 999), y = num(q[2], -99, 999), r = num(q[3], 0, ROWS - 1), h = num(q[4], -99, 999) >= 0; S.sh.push({ k: q[0], r, x, y, sx: x, sy: y, gy: cellY(r) - 10, tx: h ? q[4] : 0, ty: num(q[5], -99, 999), id: q[6], home: h, dur: num(q[7], 0, 1), p: 0 }); } }
+    else if (e[0] === 'r') { const q = e[1], r = num(q[2], 0, ROWS - 1); if (own(TOWERS, q[0])) S.sh.push({ k: q[0], roll: 1, r, x: num(q[1], -99, 999), y: cellY(r), gy: cellY(r) }); }
     else if (e[0] === 'f') { const o = e[1], kd = o.kind; if (!['sleep', 'ring', 'zap', 'beam'].includes(kd) || (kd === 'sleep' && !own(FOES, o.k))) continue; const f = { kind: kd, k: o.k, left: !!o.left, c: String(o.c), vx: 0, vy: 0, x: num(o.x, -99, 999), y: num(o.y, -99, 999), l: num(o.l, .05, 2), m: num(o.m, .05, 2) }; if (kd === 'ring') f.R = num(o.R, 1, 300); if (kd === 'zap' || kd === 'beam') { f.x2 = num(o.x2, -99, 999); f.y2 = num(o.y2, -99, 999); } S.fx.push(f); }
   }
   if (m.ov === 'd' || m.ov === 'z') { S.over = { vs: m.ov, st: 0, win: true }; S.overT = 0; S.sel = S.pick = S.drag = null; G.score = [num(m.sc[0], 0, 999), num(m.sc[1], 0, 999)]; }
 }
-function sfxSafe(k) { if (['place', 'up', 'sell', 'hit', 'full', 'boom', 'puff', 'bite', 'wave', 'win'].includes(k)) sfx(k); }
+function sfxSafe(k) { if (['place', 'up', 'sell', 'hit', 'full', 'boom', 'puff', 'bite', 'wave', 'win', 'crunch'].includes(k)) sfx(k); }
 // 加入者每格：只做補間與特效，不計算勝負
 function netStep(dt) {
   if (S.over) { S.overT += dt; stepFx(dt); return; }
@@ -116,13 +116,12 @@ function netStep(dt) {
   for (const f of S.fo) {
     f.t += dt; f.hit -= dt; f.love -= dt; const a = B[0] && B[0].at.get(f.id), b = B[1] && B[1].at.get(f.id);
     if (a !== undefined && b !== undefined) f.d = a + (b - a) * clamp((NET.ct - B[0].T) / Math.max(.01, B[1].T - B[0].T), 0, 1.5); else if (b !== undefined) f.d = b;
-    const p = posAt(S.path, f.d); f.x = p.x; f.y = p.y + f.off; if (p.dx) f.left = p.dx < 0;
+    if (f.jt > 0) f.jt = Math.max(.01, f.jt - dt); f.x = SPX - f.d; f.y = cellY(f.r) + f.off - (f.jt > 0 ? Math.sin(f.jt / .7 * Math.PI) * 62 : 0);
   }
   for (const b of S.sh) {
-    if (b.roll) { rollMove(b, dt); continue; }
-    b.age += dt; const f = S.fo.find(q => q.id === b.id); if (f) { b.tx = f.x; b.ty = f.y; }
-    if (b.dur) { b.p += dt / b.dur; const q = Math.min(1, b.p); b.x = b.sx + (b.tx - b.sx) * q; b.y = b.sy + (b.ty - b.sy) * q - Math.sin(q * Math.PI) * 70; b.dead = b.p >= 1; continue; }
-    const a = Math.atan2(b.ty - b.y, b.tx - b.x), m = 430 * dt; if (Math.hypot(b.tx - b.x, b.ty - b.y) > m + 8 && b.age < 2) { b.x += Math.cos(a) * m; b.y += Math.sin(a) * m; } else b.dead = true;
+    if (b.roll) { flyMove(b, dt, 260); continue; }
+    if (b.home) { const f = S.fo.find(q => q.id === b.id); if (f) { b.tx = f.x; b.ty = f.y; } b.dur ? lob(b, dt) : homing(b, dt); continue; }
+    flyMove(b, dt, 430); if (S.fo.some(f => f.r === b.r && !f.fade && f.x > b.x - 26 && f.x < b.x + 14)) b.dead = true;
   }
   S.sh = S.sh.filter(b => !b.dead); stepFx(dt);
 }
@@ -132,7 +131,7 @@ const isGuest = () => NET.on && !NET.host && S && S.vs;
 function doPlace(k, c, r) { if (!isGuest()) return place(k, c, r); if (S.sugar < TOWERS[k].cost || !canPlace(c, r)) { sfx('no'); return false; } nsend({ t: 'place', k, c, r }); return true; }
 function doUp(w) { if (!isGuest()) return upgrade(w); if (!upCost(w) || S.sugar < upCost(w)) return sfx('no'); nsend({ t: 'up', id: w.id }); }
 function doSell(w) { if (!isGuest()) return sell(w); nsend({ t: 'sell', id: w.id }); S.sel = null; }
-function doSend(k) { if (!isGuest()) return vsSend(k); if (!vsCan(k)) return sfx('no'); nsend({ t: 'send', k }); sfx('tap'); }
+function doSend(k) { if (!isGuest()) return vsSend(k, S.zr); if (!vsCan(k)) return sfx('no'); nsend({ t: 'send', k, r: S.zr }); sfx('tap'); }
 function doPause(b) { S.paused = b; if (NET.on && S.vs) nsend({ t: 'pause', b }); }
 
 // ---------- 畫面 ----------
