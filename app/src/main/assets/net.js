@@ -1,6 +1,6 @@
 'use strict';
 // 同一個 Wi-Fi 的連線對戰。房主負責算戰局並廣播快照；加入的人只送操作、把快照補間成順暢畫面。
-const NET = { v: 2, on: false, host: false, st: 'idle', msg: '', rooms: {}, num: '', cfg: null, sent: '', mid: 0, ev: [], buf: [], ct: null, tk: 0 };
+const NET = { v: 3, on: false, host: false, st: 'idle', msg: '', rooms: {}, num: '', cfg: null, sent: '', mid: 0, ev: [], buf: [], ct: null, tk: 0 };
 const NLAG = .13, NRATE = 1 / 15;
 const hasNet = () => typeof NativeNet !== 'undefined';
 const vsCfg = () => NET.on && !NET.host ? NET.cfg : SAVE.vs;
@@ -50,7 +50,7 @@ function netMsg(m) {
   }
   // 以下是加入者收到房主的訊息
   if (m.t === 'cfg' || m.t === 'start') {
-    const c = m.c; if (!(NET.on || NET.st === 'hi') || !c || !int(c.lv, 0, 9) || !own(VMAP, String(c.min)) || !int(c.bal, 0, 2)) return;
+    const c = m.c; if (!(NET.on || NET.st === 'hi') || !c || !int(c.lv, 0, LEVELS.length - 1) || !own(VMAP, String(c.min)) || !int(c.bal, 0, 2)) return;
     const cfg = { lv: c.lv, min: c.min, bal: c.bal, flip: !!c.flip };
     if (m.t === 'start') { NET.on = true; force(() => { NET.cfg = cfg; NET.mid = m.m; startVersus(); }); return; }
     NET.cfg = cfg; if (!NET.on) { NET.on = true; force(() => { G.scr = 'vs'; }); } return;
@@ -72,7 +72,7 @@ function netTick(dt) {
   const v = S.vs;
   nsend({ t: 's', m: S.mid, T: S.t, su: S.sugar, ck: S.cake, en: v.en, pr: v.prep, le: v.left, lv: v.lv, cd: v.cd, da: v.dash, ru: v.rush, se: v.sent, fe: v.fed,
     tw: S.tw.map(w => [w.id, T_ORDER.indexOf(w.k), w.c, w.r, w.lv, w.nap > 0 ? w.nap : 0, w.rec > 0 ? 1 : 0, w.boost ? 1 : 0, w.paid]),
-    fo: S.fo.map(f => [f.id, F_ORDER.indexOf(f.k), f.d, f.off, f.hp, f.max, f.slow > 0 ? 1 : 0, f.love > 0 ? 1 : 0]),
+    fo: S.fo.map(f => [f.id, F_ORDER.indexOf(f.k), f.d, f.off, f.hp, f.max, (f.slow > 0 ? 1 : 0) + (f.stun > 0 ? 2 : 0) + (f.mark > 0 ? 4 : 0), f.love > 0 ? 1 : 0]),
     ev: NET.ev, ov: S.over ? S.over.vs : 0, sc: G.score });
   NET.ev = [];
 }
@@ -85,14 +85,14 @@ function netApply(m) {
   v.cd = {}; for (const k in m.cd) if (own(VCARD, k) || own(VSKILL, k)) v.cd[k] = num(m.cd[k], -9, 60);
   const old = new Map(S.tw.map(w => [w.id, w]));
   S.tw = m.tw.slice(0, 66).map(a => {
-    const k = T_ORDER[num(a[1], 0, 7)], c = num(a[2], 0, COLS - 1), r = num(a[3], 0, ROWS - 1), lv = num(a[4], 1, 3); let w = old.get(a[0]); if (!TOWERS[k]) throw 0;
+    const k = T_ORDER[num(a[1], 0, T_ORDER.length - 1)], c = num(a[2], 0, COLS - 1), r = num(a[3], 0, ROWS - 1), lv = num(a[4], 1, 3); let w = old.get(a[0]); if (!TOWERS[k]) throw 0;
     if (!w) w = { id: a[0], k, c, r, x: cellX(c), y: cellY(r), born: 0, rec: 0, lv }; if (w.lv !== lv) { w.lv = lv; w.born = 0; } w.nap = num(a[5], 0, 9); if (a[6]) w.rec = .2; w.boost = !!a[7]; w.paid = num(a[8], 0, 1e5); return w;
   });
   if (S.sel && !S.tw.includes(S.sel)) S.sel = null;
   const fold = new Map(S.fo.map(f => [f.id, f])), at = new Map();
   S.fo = m.fo.slice(0, 400).map(a => {
     const k = F_ORDER[num(a[1], 0, 8)], d = num(a[2], 0, 1e4), hp = num(a[4], 0, 1e6); let f = fold.get(a[0]); if (!FOES[k]) throw 0;
-    if (!f) f = { id: a[0], k, d, off: num(a[3], -9, 9), t: Math.random() * 9, hit: 0, love: 0, x: -99, y: -99, left: false, hp }; if (hp < f.hp) f.hit = .12; f.hp = hp; f.max = num(a[5], 1, 1e6); f.slow = a[6] ? .3 : 0; if (a[7]) f.love = .3; at.set(f.id, d); return f;
+    if (!f) f = { id: a[0], k, d, off: num(a[3], -9, 9), t: Math.random() * 9, hit: 0, love: 0, x: -99, y: -99, left: false, hp }; if (hp < f.hp) f.hit = .12; f.hp = hp; f.max = num(a[5], 1, 1e6); f.slow = a[6] & 1; f.stun = a[6] & 2; f.mark = a[6] & 4; if (a[7]) f.love = .3; at.set(f.id, d); return f;
   });
   NET.buf.push({ T, at }); if (NET.buf.length > 30) NET.buf.shift();
   const want = T - NLAG; NET.ct = NET.ct === null || Math.abs(want - NET.ct) > .5 ? want : NET.ct + (want - NET.ct) * .06;
@@ -101,7 +101,8 @@ function netApply(m) {
     if (e[0] === 'x') sfxSafe(e[1]); else if (e[0] === 'n') S.banner = { t: num(e[1], 0, 2), s: String(e[2]).slice(0, 12) };
     else if (e[0] === 'p') pop(num(e[1], -99, 999), num(e[2], -99, 999), String(e[3]).slice(0, 12), String(e[4])); else if (e[0] === 'b') burst(num(e[1], -99, 999), num(e[2], -99, 999), String(e[3]), num(e[4], 0, 20), num(e[5], 0, 200));
     else if (e[0] === 's') { const q = e[1]; if (own(TOWERS, q[0])) S.sh.push({ k: q[0], x: num(q[1], -99, 999), y: num(q[2], -99, 999), sx: q[1], sy: q[2], tx: num(q[3], -99, 999), ty: num(q[4], -99, 999), id: q[5], dur: num(q[6], 0, 1), p: 0, age: 0 }); }
-    else if (e[0] === 'f') { const o = e[1], kd = o.kind; if (!['sleep', 'ring', 'zap'].includes(kd) || (kd === 'sleep' && !own(FOES, o.k))) continue; const f = { kind: kd, k: o.k, left: !!o.left, c: String(o.c), vx: 0, vy: 0, x: num(o.x, -99, 999), y: num(o.y, -99, 999), l: num(o.l, .05, 2), m: num(o.m, .05, 2) }; if (kd === 'ring') f.R = num(o.R, 1, 300); if (kd === 'zap') { f.x2 = num(o.x2, -99, 999); f.y2 = num(o.y2, -99, 999); } S.fx.push(f); }
+    else if (e[0] === 'r') { const q = e[1]; if (own(TOWERS, q[0])) S.sh.push({ k: q[0], roll: 1, d: num(q[1], 0, 1e4), left: num(q[2], 0, 1000), x: -99, y: -99 }); }
+    else if (e[0] === 'f') { const o = e[1], kd = o.kind; if (!['sleep', 'ring', 'zap', 'beam'].includes(kd) || (kd === 'sleep' && !own(FOES, o.k))) continue; const f = { kind: kd, k: o.k, left: !!o.left, c: String(o.c), vx: 0, vy: 0, x: num(o.x, -99, 999), y: num(o.y, -99, 999), l: num(o.l, .05, 2), m: num(o.m, .05, 2) }; if (kd === 'ring') f.R = num(o.R, 1, 300); if (kd === 'zap' || kd === 'beam') { f.x2 = num(o.x2, -99, 999); f.y2 = num(o.y2, -99, 999); } S.fx.push(f); }
   }
   if (m.ov === 'd' || m.ov === 'z') { S.over = { vs: m.ov, st: 0, win: true }; S.overT = 0; S.sel = S.pick = S.drag = null; G.score = [num(m.sc[0], 0, 999), num(m.sc[1], 0, 999)]; }
 }
@@ -118,6 +119,7 @@ function netStep(dt) {
     const p = posAt(S.path, f.d); f.x = p.x; f.y = p.y + f.off; if (p.dx) f.left = p.dx < 0;
   }
   for (const b of S.sh) {
+    if (b.roll) { rollMove(b, dt); continue; }
     b.age += dt; const f = S.fo.find(q => q.id === b.id); if (f) { b.tx = f.x; b.ty = f.y; }
     if (b.dur) { b.p += dt / b.dur; const q = Math.min(1, b.p); b.x = b.sx + (b.tx - b.sx) * q; b.y = b.sy + (b.ty - b.sy) * q - Math.sin(q * Math.PI) * 70; b.dead = b.p >= 1; continue; }
     const a = Math.atan2(b.ty - b.y, b.tx - b.x), m = 430 * dt; if (Math.hypot(b.tx - b.x, b.ty - b.y) > m + 8 && b.age < 2) { b.x += Math.cos(a) * m; b.y += Math.sin(a) * m; } else b.dead = true;

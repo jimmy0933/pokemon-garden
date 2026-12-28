@@ -43,9 +43,9 @@ function drawTitle() {
   ['cap', 'slipper', 'pillow', 'clock'].forEach((k, i) => { const p = (t * 32 + i * 130) % (CX - 110); drawFoe(k, p - 20, 520, 1.35, t + i, {}); });
   T_ORDER.slice(0, 5).forEach((k, i) => drawTower(k, CX + 190 + i * Math.min(74, (W - CX - 220) / 5), 520 + i % 2 * 10, 1.25, { t: t + i }));
   drawTree(CX, 552, 1, t);
-  btn(CX - 130, 240, 260, 66, '開始守夜', to('map'), BUTTER, { size: 29 });
+  btn(CX - 130, 240, 260, 66, '開始守夜', () => go(() => { G.page = SAVE.cleared >= 10 ? 1 : 0; G.scr = 'map'; }), BUTTER, { size: 29 });
   btn(CX - 130, 320, 260, 54, '雙人對戰', () => go(() => { G.score = [0, 0]; G.scr = 'vsmode'; }), '#b79bf2', { size: 23 });
-  btn(CX - 130, 388, 124, 48, '設定', to('set'), MINT); btn(CX + 6, 388, 124, 48, '圖鑑', to('dex'), '#f7a8c4');
+  [['設定', to('set'), MINT], ['圖鑑', to('dex'), '#f7a8c4'], ['角色', () => go(() => { G.scr = 'intro'; G.who = G.who || 'lily'; G.whoT = G.t; }), '#8fc7ee']].forEach((q, i) => btn(CX - 130 + i * 89, 388, 82, 48, q[0], q[1], q[2], { size: 19 }));
   text('目前難度：' + DIFFS[SAVE.diff].n, CX, 460, 16, '#fff', 'center', INK);
 }
 
@@ -54,18 +54,19 @@ function miniMap(i, x, y, mw, dim) {
   const pts = buildPath(i).p; line(pts, th.edge, 62); line(pts, th.road, 46); if (dim) { ctx.fillStyle = 'rgba(45,27,61,.6)'; ctx.fillRect(0, 0, 900, 500); } ctx.restore(); return mh;
 }
 function drawMap() {
-  drawNight(); topBar('選擇花園', 'title');
+  const pg = G.page || 0; drawNight(); topBar(pg ? '第二章　遠方的花園' : '第一章　花園的夜晚', 'title');
+  [0, 1].forEach(i => { if (i !== pg) btn(i ? W - 58 : 14, 290, 44, 70, '', () => { G.page = i; }, i && SAVE.cleared < 10 ? '#cfc5d6' : BUTTER, { icon: () => { ctx.scale(i ? -1 : 1, 1); ICON.back(); } }); circ(CX + (i ? 12 : -12), 78, 5, i === pg ? BUTTER : '#8a78a8', 3); });
   const D = DIFFS[SAVE.diff]; btn(W - 228, 14, 210, 44, '難度：' + D.n, () => go(() => { G.from = 'map'; G.scr = 'set'; }), D.c, { size: 18, icon: ICON.gear });
-  const cw = Math.min(196, (W - 80) / 5 - 12), ch = 206, x0 = CX - (cw * 5 + 48) / 2;
+  const cw = Math.min(196, (W - 150) / 5 - 12), ch = 206, x0 = CX - (cw * 5 + 48) / 2;
   LEVELS.forEach((L, i) => {
-    const x = x0 + (i % 5) * (cw + 12), y = 96 + Math.floor(i / 5) * (ch + 24), open = i <= SAVE.cleared, d = open && pressed(x, y, cw, ch) ? 4 : 0;
+    if (Math.floor(i / 10) !== pg) return; const x = x0 + (i % 5) * (cw + 12), y = 96 + Math.floor(i % 10 / 5) * (ch + 24), open = i <= SAVE.cleared, d = open && pressed(x, y, cw, ch) ? 4 : 0;
     card(x, y + d, cw, ch, open ? CREAM : '#9d8fae');
     // 小地圖：真的關卡路線
     const mh = miniMap(i, x + 12, y + 12 + d, cw - 24, !open);
     if (!open) at(x + cw / 2, y + 12 + mh / 2, 1.5, () => { circ(0, 0, 18, CREAM, 4); ICON.lock(); });
-    text((i + 1) + '. ' + L.n, x + cw / 2, y + mh + 36 + d, 17, INK, 'center');
+    text((i + 1) + '. ' + L.n, x + cw / 2, y + mh + 36 + d, Math.min(17, cw / 8.4), INK, 'center');
     if (L.boss) at(x + cw - 24, y + 24 + d, .5, () => drawFoe('boss', 0, 0, 1, 0, {}));
-    if (open) { const n = starsOf(i); for (let j = 0; j < 3; j++) star(x + cw / 2 + (j - 1) * 32, y + mh + 72 + d, 13, j < n ? BUTTER : '#e2d3bd', 4); hit(x, y, cw, ch, () => go(() => startLevel(i))); }
+    if (open) { const n = starsOf(i); for (let j = 0; j < 3; j++) star(x + cw / 2 + (j - 1) * 32, y + mh + 72 + d, 13, j < n ? BUTTER : '#e2d3bd', 4); hit(x, y, cw, ch, () => go(() => enterLevel(i))); }
   });
 }
 
@@ -89,25 +90,25 @@ function drawSettings() {
   text('音樂', x + 28, 396, 18, INK); pips(x + 76, 376, SAVE.music, v => SAVE.music = v);
   text('音效', x + 270, 396, 18, INK); pips(x + 318, 376, SAVE.sfx, v => SAVE.sfx = v);
   text('畫面震動', x + 512, 396, 18, INK); box(x + 594, 376, 60, 38, 10, SAVE.shake ? MINT : '#fff', 4); text(SAVE.shake ? '開' : '關', x + 624, 396, 17, INK, 'center'); hit(x + 594, 376, 60, 38, () => { SAVE.shake = !SAVE.shake; save(); sfx('tap'); });
-  btn(x + w - 162, 372, 134, 42, G.ask ? '確定清除？' : '清除進度', () => { if (!G.ask) { G.ask = true; return; } SAVE.cleared = 0; SAVE.stars = {}; SAVE.dex = {}; SAVE.fed = {}; G.ask = false; save(); }, G.ask ? JAM : '#e2d3bd', { size: 16 });
+  btn(x + w - 162, 372, 134, 42, G.ask ? '確定清除？' : '清除進度', () => { if (!G.ask) { G.ask = true; return; } SAVE.cleared = 0; SAVE.stars = {}; SAVE.dex = {}; SAVE.fed = {}; SAVE.deck = null; G.ask = false; save(); }, G.ask ? JAM : '#e2d3bd', { size: 16 });
   F_ORDER.slice(0, 6).forEach((k, i) => drawFoe(k, CX - 300 + i * 120, 530, 1.25, G.t + i, {}));
 }
 
 // 圖鑑：左邊書櫃，右邊大圖詳情（點大圖會有反應）
-const dexOpen = (tab, i) => tab ? !!SAVE.dex[F_ORDER[i]] : i < UNLOCK[Math.min(SAVE.cleared, 9)];
+const dexOpen = (tab, i) => tab ? !!SAVE.dex[F_ORDER[i]] : i < UNLOCK[Math.min(SAVE.cleared, LEVELS.length - 1)];
 function drawDex() {
   drawNight(); topBar('圖鑑', 'title'); const tab = G.dexTab, list = tab ? F_ORDER : T_ORDER, t = G.t;
   ['植物夥伴', '夢遊殭屍'].forEach((s, i) => btn(W - 292 + i * 140, 14, 130, 44, s, () => { G.dexTab = i; G.dexAct = 0; G.dexLv = 1; }, tab === i ? BUTTER : CREAM, { size: 17 }));
-  const w = Math.min(W - 40, 1120), x0 = CX - w / 2, lw = Math.round(w * .45), y0 = 76, h = 506, cols = tab ? 3 : 2, rows = tab ? 3 : 4, sel = G.dexSel[tab];
+  const w = Math.min(W - 40, 1120), x0 = CX - w / 2, lw = Math.round(w * .45), y0 = 76, h = 506, cols = tab ? 3 : 4, rows = tab ? 3 : 4, sel = G.dexSel[tab];
   // 木書櫃
   box(x0 + 3, y0 + 7, lw, h, 18, 'rgba(20,8,32,.45)'); box(x0, y0, lw, h, 18, '#a8683f', 6); box(x0 + 12, y0 + 12, lw - 24, h - 58, 10, '#6e3f2b', 4);
   const cw = (lw - 24) / cols, ch = (h - 58) / rows;
   for (let r = 0; r < rows; r++) { const y = y0 + 12 + (r + 1) * ch - 13; ctx.fillStyle = INK; ctx.fillRect(x0 + 13, y - 2, lw - 26, 13); ctx.fillStyle = '#c98a58'; ctx.fillRect(x0 + 13, y, lw - 26, 8); }
   list.forEach((k, i) => {
-    const cx = x0 + 12 + (i % cols + .5) * cw, y = y0 + 12 + Math.floor(i / cols) * ch, base = y + ch - 15, ok = dexOpen(tab, i), on = i === sel, big = tab ? (k === 'boss' ? 1.15 : k === 'twins' ? 1 : 1.2) : 1.02, sy = base - 28 * big;
+    const cx = x0 + 12 + (i % cols + .5) * cw, y = y0 + 12 + Math.floor(i / cols) * ch, base = y + ch - 15, ok = dexOpen(tab, i), on = i === sel, big = tab ? (k === 'boss' ? 1.15 : k === 'twins' ? 1 : 1.2) : 1.08, sy = base - 28 * big;
     if (on) { ctx.globalAlpha = .4; ell(cx, sy, cw * .42, ch * .42, '#ffd98a'); ctx.globalAlpha = 1; }
-    const tx = tab ? cx : cx - cw * .24, f = () => tab ? drawFoe(k, tx, sy, big, on ? t : i, {}) : drawTower(k, tx, sy, big, { t: on ? t : i }); ok ? f() : drawShade(k, tab, tx, sy, big);
-    if (!tab) { text(ok ? TOWERS[k].n : '？？？', cx - cw * .06, sy - 8, 17, on ? BUTTER : '#fff', 'left', INK); if (ok) { if (TOWERS[k].fl) flavorIcon(TOWERS[k].fl, cx - cw * .06 + 13, sy + 18, .85); at(cx - cw * .06 + (TOWERS[k].fl ? 42 : 12), sy + 18, .65, () => ICON.dew(1)); text('' + TOWERS[k].cost, cx - cw * .06 + (TOWERS[k].fl ? 54 : 24), sy + 19, 15, '#fff', 'left', INK); } }
+    const tx = cx, f = () => tab ? drawFoe(k, tx, sy, big, on ? t : i, {}) : drawTower(k, tx, sy, big, { t: on ? t : i }); ok ? f() : drawShade(k, tab, tx, sy, big);
+    if (!tab) text(ok ? TOWERS[k].n : '？？？', cx, base + 5, Math.min(14, cw / 5.4), on ? BUTTER : '#fff', 'center', INK);
     hit(cx - cw / 2, y, cw, ch, () => { G.dexSel[tab] = i; G.dexAct = 0; G.dexLv = 1; });
   });
   const got = list.filter((k, i) => dexOpen(tab, i)).length, by = y0 + h - 29; text('收集', x0 + 22, by, 16, '#fff', 'left', INK); box(x0 + 66, by - 8, lw - 150, 15, 7, '#6e3f2b', 4); if (got) box(x0 + 66, by - 8, (lw - 150) * got / list.length, 15, 7, BUTTER); text(got + '/' + list.length, x0 + lw - 20, by, 16, '#fff', 'right', INK);
@@ -121,11 +122,11 @@ function drawDex() {
   const pic = () => { if (!tab) { const jump = act < .5 ? Math.sin(act / .5 * Math.PI) * 26 : 0; drawTower(k, mx, ay - jump, 2.35, { t, look: G.dexLv, rec: act < .7 ? .2 : 0 }); if (act < 1) for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.globalAlpha = 1 - act; star(mx + Math.cos(a) * (70 + act * 70), ay - 10 + Math.sin(a) * (50 + act * 50), 7, '#fff', 3); } ctx.globalAlpha = 1; }
     else { const zz = act < 2.2, s = k === 'boss' ? 2.2 : k === 'twins' ? 1.95 : 2.15; ctx.save(); ctx.translate(mx, ay + 56); if (zz) ctx.rotate(-Math.min(1, act * 3, (2.2 - act) * 3) * 1.3); drawFoe(k, 0, -56, s, zz ? 0 : t, {}); ctx.restore(); if (zz) for (let i = 0; i < 3; i++) text('Z', mx + 40 + i * 24, ay - 30 - i * 24 - act * 8, 22 + i * 6, '#fff', 'left', INK); } };
   ok ? pic() : drawShade(k, tab, mx, tab ? ay : ay, tab ? 1.95 : 2.35); ctx.restore(); if (ok) hit(px + 16, sy, pw - 32, sh, () => { G.dexAct = G.t; sfx(tab ? 'full' : 'up'); });
-  let y = sy + sh + 28; text((tab ? 'Z' : 'P') + '-' + String(sel + 1).padStart(2, '0'), px + pw - 22, y, 15, '#a08fae', 'right');
+  let y = sy + sh + 28; text((tab ? 'Z' : 'P') + '-' + String(sel + 1).padStart(2, '0'), px + pw - 30, sy + 18, 14, tab ? '#fff' : '#5a7a4a', 'right'); if (ok) btn(px + pw - 114, y - 18, 94, 34, '聽介紹', () => go(() => { G.scr = 'intro'; introGo(k, true); }), '#8fc7ee', { size: 15 });
   if (!ok) { text('？？？', ip, y, 27, INK); wrap(tab ? '還沒遇到這位客人，繼續往下一座花園看看。' : '通過第 ' + (UNLOCK.findIndex(n => n > sel)) + ' 關後就會加入。', ip, y + 42, iw, 16, 24, '#6a567a'); return; }
   text(tab ? F.n : T.n, ip, y, 27, INK); const nx = ip + textW(tab ? F.n : T.n, 27) + 14;
   if (fl) { const s = (tab ? '最愛' : '') + FLAVORS[fl][0] + '香', q = textW(s, 14) + 44; box(nx, y - 14, q, 27, 13, tint, 3.5); flavorIcon(fl, nx + 18, y, .72); text(s, nx + 34, y + 1, 14, INK); } else { box(nx, y - 14, 54, 27, 13, '#cbb9e8', 3.5); text('輔助', nx + 27, y + 1, 14, INK, 'center'); }
-  wrap(STORY[k], ip, y + 34, iw, 15, 21, '#6a567a'); y += 90;
+  wrap(STORY[k], ip, y + 34, iw, 15, 21, '#6a567a'); if (!tab) { at(px + pw - 128, sy + sh - 20, .8, () => ICON.dew(1)); text('' + T.cost, px + pw - 114, sy + sh - 19, 20, '#fff', 'left', INK); } y += 90;
   const lv = G.dexLv - 1, bar = (i, n, v, s) => { const bx = ip + (i % 2) * (iw / 2 + 6), yy = y + Math.floor(i / 2) * 28, bw = iw / 2 - 6; text(n, bx, yy, 14, INK); const a = bx + 38, z = bw - 92; box(a, yy - 6, z, 11, 5.5, '#ead9b8', 3); box(a, yy - 6, Math.max(8, z * clamp(v, 0, 1)), 11, 5.5, tint); text(s, bx + bw, yy, 13, INK, 'right'); };
   const r1 = v => String(Math.round(v * 10) / 10);
   if (tab) {
@@ -136,6 +137,7 @@ function drawDex() {
     else if (T.boost) { bar(0, '加速', (lv + 1) / 3, '+' + T.boost * 100 * (lv + 1) + '%'); bar(1, '範圍', T.range * LV_RANGE[lv] / 262, Math.round(T.range * LV_RANGE[lv]) + ''); }
     else { bar(0, '香氣', Math.sqrt(T.dmg * LV_DMG[lv] / 134), r1(T.dmg * LV_DMG[lv])); bar(1, '範圍', T.range * LV_RANGE[lv] / 262, Math.round(T.range * LV_RANGE[lv]) + ''); bar(2, '手速', .3 / T.rate + .15, r1(1 / T.rate) + '/秒'); bar(3, '總量', Math.sqrt(T.dmg * LV_DMG[lv] / T.rate / 78), r1(T.dmg * LV_DMG[lv] / T.rate)); }
     y += 50; [1, 2, 3].forEach(i => { const bw = (iw - 20) / 3, bx = ip + (i - 1) * (bw + 10), on = G.dexLv === i; box(bx, y, bw, 74, 12, on ? BUTTER : '#fff', on ? 6 : 4); drawTower(k, bx + bw / 2 - 20, y + 39, .82, { t, look: i }); for (let j = 0; j < i; j++) star(bx + bw - 18, y + 18 + j * 19, 7, on ? '#fff' : BUTTER, 3); hit(bx, y, bw, 74, () => { G.dexLv = i; G.dexAct = G.t; }); });
+    text('能力：' + T.d, ip, y + 94, 15, '#a8683f');
   }
 }
 
@@ -148,14 +150,14 @@ function drawBoard() {
     ctx.save(); ctx.translate(BX, BY); ctx.scale(BS, BS);
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) box(c * CELL + 4, r * CELL + 4, CELL - 8, CELL - 8, 14, th.tile);
     // 路線延伸到畫面外
-    const p = S.path.p.map(q => q.slice()), a = LEVELS[S.lv].path; if (a[0][0] < 0) p[0][0] = -600; if (a[0][0] >= COLS) p[0][0] = COLS * CELL + 600; if (a[0][1] < 0) p[0][1] = -300;
+    const p = S.path.p.map(q => q.slice()), a = LEVELS[S.lv].path; if (a[0][0] < 0) p[0][0] = -600; if (a[0][0] >= COLS) p[0][0] = COLS * CELL + 600; if (a[0][1] < 0) p[0][1] = -300; if (a[0][1] >= ROWS) p[0][1] = ROWS * CELL + 300;
     drawRoad(p, th, 40); ctx.setLineDash([2, 22]); line(p, 'rgba(45,27,61,.16)', 6); ctx.setLineDash([]);
     L.block.forEach(b => drawProp(th.prop, cellX(b[0]), cellY(b[1]) - 2)); ctx.restore();
     for (let i = 0; i < 6; i++) { const r = 1.05, m = BX / 2; if (m > 40 && !S.vs) [m - 4, W - m + 4].forEach((x, j) => { const y = 120 + i * 78 + j * 20, py = (y - BY) / BS, on = S.path.p[0]; if (Math.abs(py - on[1]) > 62) at(x + (i % 2 ? 14 : -14), y, r, () => drawProp(th.prop, 0, 0)); }); }
   });
   board.key = key; ctx.drawImage(board, 0, 0, W, H);
 }
-const TRAY_Y = 508, traySlot = () => { const n = towersFor(S.lv).length, w = Math.min(98, (W - 40) / n - 8); return { n, w, x0: CX - (n * (w + 8) - 8) / 2 }; };
+const TRAY_Y = 508, traySlot = () => { const n = S.deck.length, w = Math.min(98, (W - 40) / n - 8); return { n, w, x0: CX - (n * (w + 8) - 8) / 2 }; };
 function boardPos(x, y) { return [(x - BX) / BS, (y - BY) / BS]; }
 function drawPlay() {
   const t = G.t; ctx.save(); if (S.shake > 0 && SAVE.shake) ctx.translate((Math.random() - .5) * 9, (Math.random() - .5) * 9); drawBoard(); ctx.translate(BX, BY); ctx.scale(BS, BS);
@@ -168,11 +170,13 @@ function drawPlay() {
   S.fo.forEach(f => it.push({ y: f.y, f: () => {
     const s = f.k === 'boss' ? 1.55 : 1; drawFoe(f.k, f.x, f.y - 8 - (s - 1) * 26, s * (f.hit > 0 ? 1.07 : 1), f.t, { left: f.left, slow: f.slow > 0 });
     if (f.hp < f.max) { const w = f.k === 'boss' ? 70 : 36, y = f.y - (f.k === 'boss' ? 94 : f.k === 'twins' ? 74 : 60); box(f.x - w / 2, y, w, 6, 3, '#fff', 3.5); box(f.x - w / 2, y, Math.max(3, w * (1 - f.hp / f.max)), 6, 3, MINT); } // 睡意條
+    if (f.stun > 0) { text('Z', f.x + 14, f.y - 50 + Math.sin(t * 6) * 3, 20, '#d9c8fb', 'center', INK); text('z', f.x + 27, f.y - 62 + Math.sin(t * 6 + 1) * 3, 15, '#d9c8fb', 'center', INK); }
+    if (f.mark > 0) circ(f.x - 20, f.y - 34, 5.5, '#aedccd', 3.4);
     if (f.love > 0) { const y = f.y - 74; circ(f.x - 4, y, 5, JAM); circ(f.x + 4, y, 5, JAM); poly([[f.x - 9, y + 2], [f.x + 9, y + 2], [f.x, y + 12]], JAM); } } }));
   S.fx.filter(f => f.kind === 'sleep').forEach(f => it.push({ y: f.y, f: () => { ctx.save(); ctx.globalAlpha = Math.min(1, f.l * 2); ctx.translate(f.x, f.y + 12); ctx.rotate((f.left ? 1 : -1) * Math.min(1, (f.m - f.l) * 4) * 1.4); drawFoe(f.k, 0, -20, f.k === 'boss' ? 1.4 : .95, 0, { left: f.left }); ctx.restore(); for (let i = 0; i < 2; i++) text('Z', f.x + 12 + i * 13, f.y - 24 - (f.m - f.l) * 34 - i * 14, 15 + i * 5, '#fff', 'center', INK); } }));
   it.sort((a, b) => a.y - b.y).forEach(q => q.f());
-  for (const b of S.sh) { if (b.k === 'lily') bell(b.x, b.y, .42, '#fff', b.x / 30); else if (b.k === 'mint') leaf(b.x - 8, b.y, 17, 7, .3, '#a5ead0', 0); else if (b.k === 'foxtail') ell(b.x, b.y, 5.5, 3.6, '#ffe08a', 3.2); else { ell(b.tx, b.ty + 16, 10, 4, 'rgba(45,27,61,.3)'); flower(b.x - 6, b.y, 1.3, '#a59bf0'); flower(b.x + 6, b.y - 2, 1.3, '#aac8ff'); flower(b.x, b.y + 6, 1.3, '#f7b6d6'); } }
-  for (const f of S.fx) { const a = f.l / f.m; if (f.kind === 'ring') { ctx.globalAlpha = a; arc(f.x, f.y, f.R * (1 - a * .7), 0, TAU, f.c, 7); } else if (f.kind === 'zap') { ctx.globalAlpha = a; const mx = (f.x + f.x2) / 2, my = (f.y + f.y2) / 2 - 16; line([[f.x, f.y], [mx, my], [f.x2, f.y2]], INK, 9); line([[f.x, f.y], [mx, my], [f.x2, f.y2]], '#e8f26a', 5); circ(f.x2, f.y2, 9, '#fff'); } else if (!f.kind) { ctx.globalAlpha = a; circ(f.x, f.y, f.r, f.c); } } ctx.globalAlpha = 1;
+  for (const b of S.sh) { if (b.roll) { ell(b.x, b.y + 15, 16, 5, 'rgba(45,27,61,.3)'); ctx.save(); ctx.translate(b.x, b.y - 3); ctx.rotate(b.d / 17); vol('#e3e06a', 5, pCirc(0, 0, 16), { d: 5 }); [[-6, -5], [6, -3], [0, 7]].forEach(q => circ(q[0], q[1], 1.8, 'rgba(120,130,20,.5)')); leaf(0, -15, 10, 5, -.4, LEAF, 0); ctx.restore(); } else if (b.k === 'pomeg') circ(b.x, b.y, 5, '#ff5f7d', 3.6); else if (b.k === 'lavender') { circ(b.x, b.y, 8, '#c9b6fa', 4); text('z', b.x, b.y, 12, '#fff', 'center', INK); } else if (b.k === 'clover') at(b.x, b.y, .5, () => [0, 1, 2, 3].forEach(i => { const a = i * 1.571 + b.x / 20; circ(Math.cos(a) * 7, Math.sin(a) * 7, 7, '#8fdc78', 4); })); else if (b.k === 'euca') circ(b.x, b.y, 6.5, '#aedccd', 4); else if (b.k === 'bamboo') { const a = Math.atan2(b.ty - b.y, b.tx - b.x); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a); line([[-22, 0], [-6, 0]], 'rgba(255,255,255,.6)', 4); leaf(-12, 0, 28, 6, 0, '#a5d468'); ctx.restore(); } else if (b.k === 'lily') bell(b.x, b.y, .42, '#fff', b.x / 30); else if (b.k === 'mint') leaf(b.x - 8, b.y, 17, 7, .3, '#a5ead0', 0); else if (b.k === 'foxtail') ell(b.x, b.y, 5.5, 3.6, '#ffe08a', 3.2); else { ell(b.tx, b.ty + 16, 10, 4, 'rgba(45,27,61,.3)'); flower(b.x - 6, b.y, 1.3, '#a59bf0'); flower(b.x + 6, b.y - 2, 1.3, '#aac8ff'); flower(b.x, b.y + 6, 1.3, '#f7b6d6'); } }
+  for (const f of S.fx) { const a = f.l / f.m; if (f.kind === 'beam') { const an = Math.atan2(f.y2 - f.y, f.x2 - f.x), len = Math.hypot(f.x2 - f.x, f.y2 - f.y); ctx.globalAlpha = Math.min(1, a * 1.6); for (let i = 0; i < 4; i++) { const q = (1 - a) * .8 + i * .16; if (q > 1) continue; arc(f.x + Math.cos(an) * len * q, f.y + Math.sin(an) * len * q, 13 + q * 13, an - .9, an + .9, INK, 8); arc(f.x + Math.cos(an) * len * q, f.y + Math.sin(an) * len * q, 13 + q * 13, an - .9, an + .9, f.c, 4.5); } } else if (f.kind === 'ring') { ctx.globalAlpha = a; arc(f.x, f.y, f.R * (1 - a * .7), 0, TAU, f.c, 7); } else if (f.kind === 'zap') { ctx.globalAlpha = a; const mx = (f.x + f.x2) / 2, my = (f.y + f.y2) / 2 - 16; line([[f.x, f.y], [mx, my], [f.x2, f.y2]], INK, 9); line([[f.x, f.y], [mx, my], [f.x2, f.y2]], '#e8f26a', 5); circ(f.x2, f.y2, 9, '#fff'); } else if (!f.kind) { ctx.globalAlpha = a; circ(f.x, f.y, f.r, f.c); } } ctx.globalAlpha = 1;
   for (const p of S.pops) { ctx.globalAlpha = Math.min(1, p.l * 2); text(p.s, p.x, p.y, 17, p.c, 'center', INK); } ctx.globalAlpha = 1; ctx.restore();
   hud();
 }
@@ -185,7 +189,7 @@ function hud() {
   btn(W - 124, 10, 50, 40, '×' + S.speed, () => { S.speed = S.speed % 3 + 1; }, S.speed > 1 ? BUTTER : CREAM, { size: 17 }); btn(W - 64, 10, 48, 40, '', () => { S.paused = true; S.pick = null; }, CREAM, { icon: ICON.pause });
   // 菜單列
   box(-20, TRAY_Y, W + 40, 130, 0, '#8a5136', 6); ctx.fillStyle = '#a8683f'; ctx.fillRect(0, TRAY_Y + 3, W, 8);
-  const q = traySlot(); towersFor(S.lv).forEach((k, i) => {
+  const q = traySlot(); S.deck.forEach((k, i) => {
     const T = TOWERS[k], x = q.x0 + i * (q.w + 8), on = S.pick === k, y = TRAY_Y + (on ? 6 : 16), ok = S.sugar >= T.cost; box(x, y, q.w, 70, 12, on ? '#fff' : CREAM, on ? 7 : 5); if (T.fl) flavorIcon(T.fl, x + 17, y + 16, .72);
     drawTower(k, x + q.w / 2 + 6, y + 29, .72, { t: ok ? G.t + i : 0 }); at(x + q.w / 2 - 17, y + 59, .5, () => ICON.dew(1)); text('' + T.cost, x + q.w / 2 - 6, y + 60, 15, ok ? INK : '#c23a4c'); if (!ok) box(x, y, q.w, 70, 12, 'rgba(80,60,95,.42)');
     hit(x, TRAY_Y, q.w, 92, id => { if (!ok) return sfx('no'); S.sel = null; S.pick = on ? null : k; S.drag = on ? null : id; sfx('tap'); }, true);
@@ -213,7 +217,7 @@ function result() {
     text('大家都睡著了！', CX, 130, 36, INK, 'center'); for (let i = 0; i < 3; i++) { const q = a - .4 - i * .25, x = CX + (i - 1) * 92, y = i === 1 ? 194 : 206; star(x, y, 38, '#e2d3bd', 6); if (i < o.st && q > 0) { at(x, y, back(clamp(q / .3, 0, 1)), () => star(0, 0, 38, BUTTER, 6)); if (!o['s' + i]) { o['s' + i] = 1; sfx('star'); } } }
     if (o.unlock) { text('新夥伴加入！', CX, 274, 19, '#8a5136', 'center'); drawTower(o.unlock, CX - 100, 344, 1.5, { t: G.t }); text(TOWERS[o.unlock].n, CX - 40, 328, 23, INK); text(TOWERS[o.unlock].d, CX - 40, 358, 14, '#6a567a'); }
     else { drawFoe('cap', CX - 80, 340, 1.3, 0, {}); drawTree(CX, 334, 1, G.t); drawFoe('slipper', CX + 80, 340, 1.3, 0, { left: 1 }); }
-    if (a > .5) { btn(CX - 214, 430, 200, 56, '回到地圖', to('map'), '#f7a8c4'); if (S.lv < 9) btn(CX + 14, 430, 200, 56, '下一關', () => go(() => startLevel(S.lv + 1))); else btn(CX + 14, 430, 200, 56, '再玩一次', () => go(() => startLevel(S.lv))); }
+    if (a > .5) { btn(CX - 214, 430, 200, 56, '回到地圖', to('map'), '#f7a8c4'); if (S.lv < LEVELS.length - 1) btn(CX + 14, 430, 200, 56, '下一關', () => go(() => { G.page = S.lv + 1 >= 10 ? 1 : 0; enterLevel(S.lv + 1); })); else btn(CX + 14, 430, 200, 56, '再玩一次', () => go(() => startLevel(S.lv))); }
   } else {
     text('果子被吃光了…', CX, 132, 36, INK, 'center'); drawFoe('boss', CX, 270, 1.9, G.t, {}); text(S.diff === 'easy' ? '試試升級夥伴，或是用牠們最愛的香味' : '太難的話，可以到設定調低難度', CX, 368, 17, '#6a567a', 'center');
     if (a > .5) { btn(CX - 220, 430, 138, 56, '地圖', to('map'), '#f7a8c4'); btn(CX - 69, 430, 138, 56, '調難度', () => go(() => { G.from = 'map'; G.scr = 'set'; }), MINT); btn(CX + 82, 430, 138, 56, '再試一次', () => go(() => startLevel(S.lv))); }
@@ -241,7 +245,7 @@ cv.addEventListener('pointerup', e => {
 });
 cv.addEventListener('pointercancel', e => { PTR.delete(e.pointerId); if (S && S.drag === e.pointerId) S.drag = null; });
 addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S && !S.over && G.scr === 'play') doPause(true); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S && !S.over && G.scr === 'play') doPause(true); VO.auto = false; hush(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 
 // ---------- 主迴圈 ----------
 let last = performance.now();
@@ -250,10 +254,10 @@ function frame(n) {
   if (G.scr === 'play' && S) for (let i = 0, k = S.over ? 1 : S.speed; i < k; i++) step(dt);
   if (G.toast && (G.toast.t -= dt) <= 0) G.toast = null;
   if (G.fade) { G.fade.t += dt; if (G.fade.t > .2 && G.fade.fn) { const f = G.fade.fn; G.fade.fn = null; f(); } if (G.fade.t > .42) G.fade = null; }
-  netTick(dt); music(); ctx.setTransform(K, 0, 0, K, 0, 0); G.btns = [];
-  ({ title: drawTitle, map: drawMap, set: drawSettings, dex: drawDex, play: drawPlay, vs: drawVs, vsmode: drawVsMode, net: drawNet })[G.scr]();
+  netTick(dt); voiceTick(); music(); ctx.setTransform(K, 0, 0, K, 0, 0); G.btns = [];
+  ({ title: drawTitle, map: drawMap, set: drawSettings, dex: drawDex, play: drawPlay, vs: drawVs, vsmode: drawVsMode, net: drawNet, intro: drawIntro, deck: drawDeck })[G.scr]();
   if (G.scr !== 'play' && S && S.vs) { S = null; resize(); }
-  if (G.scr === 'title') G.from = 'title';
+  if (G.scr === 'title') G.from = 'title'; if (G.scr !== 'intro') VO.auto = false;
   if (G.fade) { const q = G.fade.t < .2 ? G.fade.t / .2 : (.42 - G.fade.t) / .22; ctx.fillStyle = INK; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(CX, H / 2, Math.max(0, (1 - clamp(q, 0, 1)) * W * .62), 0, TAU, true); ctx.fill(); }
   requestAnimationFrame(frame);
 }

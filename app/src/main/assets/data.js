@@ -12,7 +12,15 @@ const TOWERS = {
   puff:    { n: '蒲公英球', cost: 110, fl: 'sweet', range: 108, rate: 2.4, dmg: 14, push: 34, d: '一陣風把周圍殭屍吹退' },
   hydra:   { n: '繡球大砲', cost: 150, fl: 'sweet', range: 215, rate: 2.1, dmg: 46, splash: 54, d: '射程最遠，花球落地會散開' },
   lemon:   { n: '檸檬小樹', cost: 130, fl: 'sour', range: 145, rate: 1.15, dmg: 22, chain: 3, d: '果香會連續飄到 3 隻' },
-  lantern: { n: '燈籠草', cost: 100, range: 112, boost: .25, d: '不攻擊，照亮旁邊夥伴讓牠們更快' }
+  lantern: { n: '燈籠草', cost: 100, range: 112, boost: .25, d: '不攻擊，照亮旁邊夥伴讓牠們更快' },
+  morning: { n: '牽牛花號手', cost: 140, fl: 'sweet', range: 150, rate: 1.7, dmg: 29, beam: 24, d: '喇叭聲穿過一整排殭屍' },
+  edel:    { n: '雪絨花公主', cost: 125, fl: 'cold', range: 100, rate: 1.7, dmg: 15, pulse: 1.4, d: '一圈冷香，讓周圍殭屍一起變慢' },
+  pomeg:   { n: '石榴三姊妹', cost: 135, fl: 'sour', range: 138, rate: 1.1, dmg: 13, multi: 3, d: '一次對付 3 隻不同的殭屍' },
+  lavender:{ n: '薰衣草姊姊', cost: 120, fl: 'salty', range: 130, rate: 1.9, dmg: 28, stun: 1, d: '讓殭屍站著打瞌睡一下' },
+  clover:  { n: '幸運草', cost: 90, fl: 'salty', range: 120, rate: 1, dmg: 14, luck: .3, d: '在牠身邊哄睡殭屍，露珠變多' },
+  euca:    { n: '尤加利寶寶', cost: 110, fl: 'cold', range: 130, rate: 1.2, dmg: 18, mark: .28, d: '讓殭屍全身放鬆，更容易哄睡' },
+  pomelo:  { n: '柚子爺爺', cost: 165, fl: 'sour', range: 135, rate: 2.8, dmg: 31, roll: 300, d: '沿著小路往回滾，一路撞過去' },
+  bamboo:  { n: '竹子道長', cost: 175, fl: 'salty', range: 230, rate: 2, dmg: 90, snipe: 1, d: '專找精神最好的，枕頭也擋不住' }
 };
 const T_ORDER = Object.keys(TOWERS);
 const LV_DMG = [1, 1.75, 2.9], LV_RANGE = [1, 1.1, 1.22];
@@ -41,10 +49,20 @@ const LEVELS = [
   { n: '楓葉步道', th: 'maple', path: [[-1,0],[1,0],[1,4],[4,4],[4,1],[7,1],[7,4],[10,4]], block: [[0,5],[9,0],[10,1],[5,5]], waves: 8, pool: ['cap','slipper','pillow','twins','bubble'], tip: '泡泡殭屍不怕冰也吹不動，直接哄睡牠！' },
   { n: '雪地溫室', th: 'snow', path: [[11,0],[2,0],[2,2],[8,2],[8,4],[0,4]], block: [[0,0],[10,5],[0,2],[5,5]], waves: 9, pool: ['cap','slipper','blanket','twins','bubble','clock'], tip: '先解決鬧鐘殭屍，不然大家都會加速。' },
   { n: '觀星山丘', th: 'star', path: [[-1,3],[4,3],[4,0],[9,0],[9,5],[2,5]], block: [[0,0],[10,2],[0,5],[6,3]], waves: 8, pool: ['slipper','blanket','pillow','twins','bubble','clock'], tip: '燈籠草種在中間，可以幫到一圈夥伴。' },
-  { n: '夢境花海', th: 'dream', path: [[-1,0],[10,0],[10,5],[0,5],[0,2],[7,2]], block: [[2,3],[8,4],[5,1]], waves: 10, boss: 2, pool: ['cap','slipper','blanket','pillow','twins','bubble','clock'], tip: '最後一關，兩隻大胃王一起來！' }
+  { n: '夢境花海', th: 'dream', path: [[-1,0],[10,0],[10,5],[0,5],[0,2],[7,2]], block: [[2,3],[8,4],[5,1]], waves: 10, boss: 2, pool: ['cap','slipper','blanket','pillow','twins','bubble','clock'], tip: '兩隻大胃王一起來！守住這關，就能前往遠方的花園。' },
+  { n: '竹林小徑', th: 'bamboo', path: [[-1,2],[3,2],[3,0],[7,0],[7,5],[1,5]], block: [[0,0],[10,2],[9,5],[5,3]], waves: 8, pool: ['cap','slipper','pillow','twins','clock'], tip: '進入遠方的花園！出發前可以挑 8 種植物。' },
+  { n: '貝殼沙灘', th: 'beach', path: [[11,5],[8,5],[8,1],[5,1],[5,4],[2,4],[2,0]], block: [[0,0],[10,1],[0,5],[6,5]], waves: 8, pool: ['slipper','cap','twins','bubble'], tip: '拖鞋殭屍特別多，讓牠們慢下來。' },
+  { n: '螢光蘑菇洞', th: 'cave', path: [[2,-1],[2,3],[5,3],[5,1],[9,1],[9,5],[4,5]], block: [[0,1],[7,3],[0,5],[10,0]], waves: 8, pool: ['cap','blanket','pillow','bubble'], tip: '枕頭和棉被都很厚，找一次香氣很濃的植物。' },
+  { n: '薰衣草田', th: 'lav', hp: 1.12, path: [[-1,0],[9,0],[9,3],[1,3],[1,5],[10,5]], block: [[10,1],[0,2],[5,1],[6,4]], waves: 9, pool: ['cap','twins','slipper','clock','blanket'], tip: '路很長，可以慢慢佈置。' },
+  { n: '荷花池畔', th: 'pond', hp: 1.12, path: [[11,2],[7,2],[7,0],[1,0],[1,4],[5,4],[5,2]], block: [[10,0],[3,2],[9,5],[0,5]], waves: 9, boss: 1, pool: ['cap','pillow','twins','bubble','clock'], tip: '大胃王又來了，記得留露珠升級。' },
+  { n: '櫻花隧道', th: 'sakura', path: [[-1,5],[2,5],[2,1],[4,1],[4,5],[7,5],[7,1],[10,1]], block: [[0,0],[10,4],[5,0],[0,3]], waves: 9, pool: ['slipper','blanket','pillow','bubble','clock'], tip: '彎道中間的格子，可以照顧到兩條路。' },
+  { n: '沙漠綠洲', th: 'desert', hp: 1.15, path: [[5,6],[5,4],[1,4],[1,1],[9,1],[9,4],[7,4]], block: [[0,0],[3,2],[10,5],[10,0]], waves: 9, pool: ['cap','slipper','twins','blanket','clock'], tip: '殭屍從下面來！柚子爺爺滾起來很過癮。' },
+  { n: '雲上菜園', th: 'sky', hp: 0.95, path: [[-1,3],[1,3],[1,0],[5,0],[5,5],[8,5],[8,2],[10,2]], block: [[3,3],[0,5],[10,5],[7,0]], waves: 10, pool: ['bubble','cap','pillow','twins','clock'], tip: '泡泡殭屍很多，果香最有用。' },
+  { n: '極光雪原', th: 'aurora', path: [[11,1],[8,1],[8,4],[6,4],[6,0],[3,0],[3,5],[0,5]], block: [[0,0],[10,4],[1,2],[10,3]], waves: 10, pool: ['slipper','blanket','pillow','bubble','clock'], tip: '倒數第二關，好好搭配你的植物。' },
+  { n: '月亮花園', th: 'moon', hp: 1.5, path: [[-1,5],[10,5],[10,0],[0,0],[0,3],[8,3]], block: [[2,1],[9,2],[5,4],[6,1]], waves: 11, boss: 3, pool: ['cap','slipper','blanket','pillow','twins','bubble','clock'], tip: '最後一關，三隻大胃王要來了！' }
 ];
 // 每關開始可用的夥伴數量（依 T_ORDER）
-const UNLOCK = [2, 3, 4, 5, 6, 7, 8, 8, 8, 8];
+const UNLOCK = [2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 11, 12, 12, 13, 14, 14, 15, 16, 16, 16];
 
 const DIFFS = {
   easy:   { n: '輕鬆', c: '#5fcfae', hp: .7, sp: .9, sugar: 1.3, cake: 15, d: '殭屍很好哄，適合小朋友' },
@@ -100,7 +118,7 @@ const TUNE = [65,0,69,72,0,0,70,0,67,64,0,0,62,0,65,69,0,67,65,0,0,0,0,0,70,0,74
 const LOW = [41,45,46,48,38,43,41,48,46,41,43,45,48,36,41,41];
 function music() {
   if (!AC || !SAVE.music) { MUS.next = 0; return; }
-  const now = AC.currentTime, v = SAVE.music / 2, hz = n => 440 * Math.pow(2, (n - 69) / 12);
+  const now = AC.currentTime, v = SAVE.music / 2 * (VO.on ? .25 : 1), hz = n => 440 * Math.pow(2, (n - 69) / 12);
   if (MUS.next < now) MUS.next = now + .05;
   while (MUS.next < now + .25) {
     const at = MUS.next - now, i = MUS.i % 48, n = TUNE[i];
@@ -116,6 +134,10 @@ const STORY = {
   mint: '哥哥怕熱，弟弟怕冷，擠在同一個花盆裡剛剛好。', foxtail: '其實是草，但牠堅持自己是貓，看到蝴蝶會忍不住撲過去。',
   puff: '打個噴嚏頭髮就會飛走，還好一個晚上就長回來了。', hydra: '心情會變色：平靜是藍的，害羞是紫的，得意就變成粉紅。',
   lemon: '看起來酸酸的，講話很甜。最喜歡把香氣傳給下一個人。', lantern: '怕黑，所以決定自己發光。有牠在，大家都特別安心。',
+  morning: '每天天還沒亮就起來練習，鄰居都已經習慣了。', edel: '嘴上說不要靠近，其實偷偷幫每個人織了圍巾。',
+  pomeg: '三姊妹共用一個腦袋想點子，但是搶著講話。', lavender: '全花園睡眠品質最好的人，連打呵欠都是香的。',
+  clover: '第四片葉子是牠自己努力長出來的。', euca: '一天要睡二十個小時，醒著的四個小時也在發呆。',
+  pomelo: '年輕時是滾坡大賽冠軍，獎盃現在拿來裝零食。', bamboo: '閉著眼睛也能命中，因為牠其實忘了睜開。',
   cap: '睡帽上的星星每晚會少一顆，牠還沒發現是自己吃掉的。', slipper: '左腳叫蹦蹦，右腳叫跳跳。牠一直以為是拖鞋自己在跑。',
   blanket: '從去年冬天就沒離開過這條棉被，口袋裡還藏著餅乾。', pillow: '抱著枕頭才敢出門，枕頭裡塞滿了偷摘的果子。',
   twins: '連夢遊都捨不得離開上下鋪，每晚猜拳決定誰睡上面。', mini: '抱著小熊到處跑，睡前一定要聽完三個故事。',

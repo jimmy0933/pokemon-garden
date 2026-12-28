@@ -9,12 +9,12 @@ const VSKILL = {
 };
 const VBAL = [['幫植物方', .9], ['公平', 1], ['幫殭屍方', 1.12]], VMAX = 300, VPREP = 12;
 // 各關路線長短與轉角不同，用殭屍精神拉平（由自動對戰校正，依對戰分鐘數）
-const VMAP = { 2: [1.32, 1.26, 2.03, 1.43, 1.29, 1.98, 1.37, 1.92, 1.63, 2.65], 3: [1.15, 1.07, 1.66, 1.25, 1.12, 1.73, 1.2, 1.6, 1.37, 1.79], 5: [1, 0.98, 1.31, 1.02, 0.97, 1.43, 1.04, 1.24, 1.07, 1.43] };
+const VMAP = { 2: [1.32, 1.26, 2.03, 1.43, 1.29, 1.98, 1.37, 1.92, 1.63, 2.65, 1.32, 1.36, 1.42, 1.92, 1.48, 1.57, 1.43, 1.46, 1.54, 2.81], 3: [1.15, 1.07, 1.66, 1.25, 1.12, 1.73, 1.2, 1.6, 1.37, 1.79, 1.16, 1.16, 1.28, 1.61, 1.2, 1.3, 1.2, 1.21, 1.31, 1.84], 5: [1, 0.98, 1.31, 1.02, 0.97, 1.43, 1.04, 1.24, 1.07, 1.43, 0.98, 1, 1.07, 1.3, 1.04, 1.08, 1.02, 1.02, 1.08, 1.49] };
 if (!SAVE.vs) SAVE.vs = { lv: 0, min: 3, bal: 1, flip: false };
 G.score = [0, 0];
 
 function startVersus() {
-  const c = vsCfg(); startLevel(c.lv);
+  const c = vsCfg(); startLevel(c.lv); S.deck = deckFor(T_ORDER);
   S.d = { hp: 1, sp: 1, sugar: 1, cake: 10 }; S.cake = S.cakeMax = 10; S.sugar = 220; S.wave = S.waves = 1; S.tip = 0;
   S.vs = { flip: c.flip, dur: c.min * 60, left: c.min * 60, prep: VPREP, en: 40, lv: 0, cd: {}, dash: 0, sent: 0, fed: 0, trick: 0, rush: false, bal: VBAL[c.bal][1], map: VMAP[c.min][c.lv] };
   S.banner = { t: 0, s: '準備時間' }; S.mid = NET.mid; NET.buf = []; NET.ev = []; NET.ct = null; resize();
@@ -67,10 +67,10 @@ function vsHud() {
   const g = 8, cw = (p.w - g * 3) / 2, ch = (p.h - g * 5) / 4;
   if (me.includes('d')) { // 植物方
   vsBadge(dx, p.y, p.w, p.h, '#c98a58'); box(dx, 10, p.w, 44, 13, CREAM, 5); at(dx + 24, 32, 1, () => ICON.dew(1)); text('' + Math.floor(S.sugar), dx + 44, 33, 22, INK); if (p.w > 170) text('植物方', dx + p.w - 12, 33, 14, '#a8683f', 'right');
-  T_ORDER.forEach((k, i) => {
+  S.deck.forEach((k, i) => {
     const T = TOWERS[k], x = dx + g + (i % 2) * (cw + g), y = p.y + g + Math.floor(i / 2) * (ch + g), on = S.pick === k, ok = S.sugar >= T.cost;
     box(x, y, cw, ch, 12, on ? BUTTER : CREAM, on ? 6 : 4); drawTower(k, x + cw / 2, y + ch * .37, Math.min(1.02, cw / 70), { t: ok ? t + i : 0 }); if (T.fl) flavorIcon(T.fl, x + 15, y + 15, .66);
-    text(T.n, x + cw / 2, y + ch - 36, Math.min(14, cw / 4.6), INK, 'center'); at(x + cw / 2 - 16, y + ch - 15, .52, () => ICON.dew(1)); text('' + T.cost, x + cw / 2 - 5, y + ch - 14, 16, ok ? INK : '#c23a4c'); if (!ok) box(x, y, cw, ch, 12, 'rgba(80,60,95,.42)');
+    text(T.n, x + cw / 2, y + ch - 36, Math.min(14, cw / (T.n.length + .7)), INK, 'center'); at(x + cw / 2 - 16, y + ch - 15, .52, () => ICON.dew(1)); text('' + T.cost, x + cw / 2 - 5, y + ch - 14, 16, ok ? INK : '#c23a4c'); if (!ok) box(x, y, cw, ch, 12, 'rgba(80,60,95,.42)');
     hit(x - 3, y - 3, cw + 6, ch + 6, id => { if (S.over || S.paused) return; if (S.sugar < T.cost) return sfx('no'); S.sel = null; S.pick = on ? null : k; S.drag = on ? null : id; sfx('tap'); }, true);
   });
   }
@@ -111,13 +111,14 @@ function drawVs() {
   [0, 1].forEach(i => {
     const d = (i === 0) === !c.flip, x = i ? W - sw - 24 : 24; card(x, y, sw, h, d ? '#ffe9c2' : '#e4dcff'); text(seatName(i), x + sw / 2, y + 28, 17, '#7d6a88', 'center'); text(d ? '植物方' : '殭屍方', x + sw / 2, y + 60, 30, INK, 'center');
     if (d) { drawTower('hydra', x + sw / 2 - 48, y + 148, 1.4, { t: G.t, look: 2 }); drawTower('lily', x + sw / 2 + 44, y + 150, 1.4, { t: G.t + 1, look: 2 }); } else { drawFoe('pillow', x + sw / 2 - 48, y + 162, 1.25, G.t, {}); drawFoe('boss', x + sw / 2 + 40, y + 162, 1.25, G.t, {}); }
-    const R = d ? ['用露珠種植物、升級', '8 種夥伴一開始就全部能用', '撐到天亮就獲勝'] : ['用夢能量派出殭屍', '還有快跑、催眠等技能', '吃光 10 顆果子就獲勝']; let ry = y + 226; R.forEach((s, j) => { star(x + 24, ry, 7, j === 2 ? JAM : BUTTER, 2.5); wrap(s, x + 38, ry + 1, sw - 52, 15, 20, INK); ry += textW(s, 15) > sw - 52 ? 56 : 40; });
+    const R = d ? ['用露珠種植物、升級', '16 種植物任選 8 種上場', '撐到天亮就獲勝'] : ['用夢能量派出殭屍', '還有快跑、催眠等技能', '吃光 10 顆果子就獲勝']; let ry = y + 226; R.forEach((s, j) => { star(x + 24, ry, 7, j === 2 ? JAM : BUTTER, 2.5); wrap(s, x + 38, ry + 1, sw - 52, 15, 20, INK); ry += textW(s, 15) > sw - 52 ? 56 : 40; });
   });
   const mx = 24 + sw + 22, mw = W - mx * 2; card(mx, y, mw, h); const L = LEVELS[c.lv], iw = Math.min(250, mw - 140), ih = miniMap(c.lv, CX - iw / 2, y + 18, iw);
-  const mv = n => () => { c.lv = (c.lv + n + 10) % 10; save(); }; btn(mx + 16, y + 60, 46, 50, '', mv(-1), MINT, { icon: ICON.back }); btn(mx + mw - 62, y + 60, 46, 50, '', mv(1), MINT, { icon: () => { ctx.scale(-1, 1); ICON.back(); } }); text(L.n, CX, y + ih + 40, 20, INK, 'center');
+  const mv = n => () => { c.lv = (c.lv + n + LEVELS.length) % LEVELS.length; save(); }; btn(mx + 16, y + 60, 46, 50, '', mv(-1), MINT, { icon: ICON.back }); btn(mx + mw - 62, y + 60, 46, 50, '', mv(1), MINT, { icon: () => { ctx.scale(-1, 1); ICON.back(); } }); text((c.lv + 1) + '. ' + L.n, CX, y + ih + 40, 20, INK, 'center');
   const row = (n, yy, opt, cur, fn) => { text(n, mx + 20, yy + 20, 16, INK); const ox = mx + 66, ow = (mw - 86) / opt.length; opt.forEach((s, i) => { const on = i === cur; box(ox + i * ow, yy, ow - 8, 40, 10, on ? BUTTER : '#fff', on ? 5 : 3.5); text(s, ox + i * ow + ow / 2 - 4, yy + 21, Math.min(16, ow / 5), INK, 'center'); hit(ox + i * ow, yy, ow - 8, 40, () => { fn(i); save(); }); }); };
   const mins = [2, 3, 5]; row('時間', y + 226, mins.map(m => m + ' 分鐘'), mins.indexOf(c.min), i => c.min = mins[i]); row('平衡', y + 278, VBAL.map(b => b[0]), c.bal, i => c.bal = i);
-  btn(CX - 90, y + 328, 180, 44, NET.on ? '交換角色' : '交換左右', () => { c.flip = !c.flip; save(); }, '#f7a8c4', { size: 18 });
-  if (locked) { G.btns = keep; text('等房主開始' + '.'.repeat(1 + Math.floor(G.t * 2) % 3), CX, 536, 26, '#fff', 'center', INK); return; }
+  btn(CX - 164, y + 328, 156, 44, NET.on ? '交換角色' : '交換左右', () => { c.flip = !c.flip; save(); }, '#f7a8c4', { size: 18 });
+  const pick = !NET.on || netRole() === 'd', dk = () => { if (pick) go(() => openDeck({ avail: T_ORDER, pool: Object.keys(VCARD), title: '植物方的 8 種植物', back: 'vs', ok: '選好了', fn: () => { G.scr = 'vs'; } })); }; btn(CX + 8, y + 328, 156, 44, '選植物', dk, LEAF, { size: 18, off: !pick });
+  if (locked) { G.btns = keep; hit(CX + 8, y + 328, 156, 44, dk); text('等房主開始' + '.'.repeat(1 + Math.floor(G.t * 2) % 3), CX, 536, 26, '#fff', 'center', INK); return; }
   btn(CX - 140, 502, 280, 68, '開始對戰', () => NET.on ? netStart() : go(startVersus), BUTTER, { size: 28 });
 }

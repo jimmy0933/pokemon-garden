@@ -16,6 +16,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private WebView web;
     private NetLink link;
+    private Voice voice;
     private WifiManager.MulticastLock castLock;
     private WifiManager.WifiLock wifiLock;
 
@@ -31,6 +32,16 @@ public class MainActivity extends Activity {
 
     private void toPage(String type, String data) {
         runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript("onNet(" + JSONObject.quote(type) + "," + JSONObject.quote(data) + ")", null); });
+    }
+
+    private void voiceToPage(String type, String id) {
+        runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript("onVoice(" + JSONObject.quote(type) + "," + JSONObject.quote(id) + ")", null); });
+    }
+
+    /** 給角色介紹頁用的語音介面。 */
+    private class TtsJs {
+        @JavascriptInterface public void speak(String id, String text, float pitch, float rate) { voice.speak(id, text, pitch, rate); }
+        @JavascriptInterface public void stop() { voice.stop(); }
     }
 
     // 對戰時不讓 Wi-Fi 進省電模式（會延遲），並允許收廣播封包
@@ -58,6 +69,8 @@ public class MainActivity extends Activity {
         castLock = wm.createMulticastLock("nightsnack"); castLock.setReferenceCounted(false);
         wifiLock = wm.createWifiLock(Build.VERSION.SDK_INT >= 29 ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY : WifiManager.WIFI_MODE_FULL_HIGH_PERF, "nightsnack"); wifiLock.setReferenceCounted(false);
         web.addJavascriptInterface(new NetJs(), "NativeNet");
+        voice = new Voice(getApplicationContext(), this::voiceToPage);
+        web.addJavascriptInterface(new TtsJs(), "NativeTts");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
         hideBars();
@@ -70,7 +83,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideBars(); }
-    @Override protected void onPause() { super.onPause(); web.onPause(); }
+    @Override protected void onPause() { super.onPause(); voice.stop(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
-    @Override protected void onDestroy() { link.close(); locks(false); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { link.close(); locks(false); voice.close(); web.destroy(); super.onDestroy(); }
 }
