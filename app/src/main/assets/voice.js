@@ -42,7 +42,7 @@ const INTRO = {
   boss:     { line: '嗯哼，我是大胃王。我在夢裡參加吃到飽大賽，已經連續一百個晚上第一名。今天的果子，看起來很好吃。', tr: '貪吃、有禮貌', li: '第二份甜點', ha: '小盤子', p: .45, r: .8 }
 };
 const CHARS = () => T_ORDER.concat(F_ORDER);
-const isFoe = k => !!FOES[k], charOpen = k => isFoe(k) ? dexOpen(1, F_ORDER.indexOf(k)) : dexOpen(0, T_ORDER.indexOf(k));
+const isFoe = k => !!FOES[k], charOpen = () => true; // 每個角色都能先認識
 
 function speak(k) {
   hush(); const q = INTRO[k]; VO.k = k; VO.t0 = G.t; VO.on = true; VO.dur = q.line.length * .21 / q.r + .8; VO.id++;
@@ -73,7 +73,7 @@ const talking = () => VO.on && !VO.wait;
 function introGo(k, say) { G.who = k; G.whoT = G.t; hush(); VO.end = null; if (say && charOpen(k)) speak(k); }
 function introStep(n) { const L = CHARS().filter(charOpen); if (!L.length) return; const i = L.indexOf(G.who); introGo(L[(i + n + L.length) % L.length], true); }
 function drawIntro() {
-  const C = CHARS(), k = G.who || (G.who = 'lily'), foe = isFoe(k), ok = charOpen(k), q = INTRO[k], t = G.t, D = foe ? FOES[k] : TOWERS[k], fl = foe ? D.love : D.fl; drawNight(); topBar('角色介紹', 'title');
+  const C = CHARS(), k = G.who || (G.who = 'lily'), foe = isFoe(k), ok = charOpen(k), q = INTRO[k], t = G.t, D = foe ? FOES[k] : TOWERS[k], fl = foe ? D.love : D.fl; drawNight(); topBar('角色介紹', G.dexBack ? 'dex' : 'title');
   btn(W - 168, 14, 150, 44, SAVE.voice ? '語音：開' : '語音：關', () => { SAVE.voice = !SAVE.voice; save(); hush(); }, SAVE.voice ? MINT : '#e2d3bd', { size: 17 });
   btn(W - 328, 14, 150, 44, VO.auto ? '停止輪播' : '全部聽一遍', () => { VO.auto = !VO.auto; if (VO.auto) introGo('lily', true); else hush(); }, VO.auto ? JAM : BUTTER, { size: 17 });
   if (VO.auto && ok && !VO.on && VO.end && t - VO.end > .9) { const L = C.filter(charOpen), i = L.indexOf(k); if (i === L.length - 1) { VO.auto = false; VO.end = null; } else introGo(L[i + 1], true); }
@@ -95,7 +95,7 @@ function drawIntro() {
     const n = say && !VO.wait ? Math.ceil(clamp((t - VO.t0) / (VO.dur * .92), 0, 1) * q.line.length) : say ? 0 : q.line.length; wrap(q.line.slice(0, n), px + 42, sy + 100, pw - 84, 19, 30, INK);
     if (say && VO.wait) text('…', px + 42, sy + 100, 24, INK);
     [['個性', q.tr], ['喜歡', q.li], ['討厭', q.ha]].forEach((a, i) => { const cw = (pw - 44 - 20) / 3, bx = px + 22 + i * (cw + 10); box(bx, sy + 240, cw, 56, 12, ['#ffe9c2', '#d6f3d0', '#ffd9e0'][i], 3.5); text(a[0], bx + cw / 2, sy + 255, 13, '#8a7396', 'center'); text(a[1], bx + cw / 2, sy + 279, Math.min(16, cw / (a[1].length + .6)), INK, 'center'); });
-    wrap((foe ? '特點：' : '能力：') + D.d, px + 26, sy + 318, pw - 52, 15, 20, '#6a567a');
+    wrap('小故事：' + STORY[k], px + 26, sy + 318, pw - 52, 15, 20, '#6a567a');
     if (VO.hint && SAVE.voice) wrap(VO.hint, px + 26, sy + 357, pw - 52, 11, 13, '#b0567a');
   }
   // 名單
@@ -113,7 +113,7 @@ function autoDeck(avail, pool) {
 function enterLevel(lv) { const a = towersFor(lv); if (a.length <= DECK) return startLevel(lv); openDeck({ avail: a, pool: LEVELS[lv].pool.concat(LEVELS[lv].boss || []).filter((k, i, a) => a.indexOf(k) === i), title: '第 ' + (lv + 1) + ' 關　' + LEVELS[lv].n, back: 'map', ok: '出發', fn: () => startLevel(lv) }); }
 function openDeck(o) { G.deck = o; G.dk = null; if (o.z) o.sel = zDeck().slice(); else { o.sel = deckFor(o.avail); if (!Array.isArray(SAVE.deck)) o.sel = autoDeck(o.avail, o.pool); else for (const k of autoDeck(o.avail, o.pool)) if (o.sel.length < DECK && !o.sel.includes(k)) o.sel.push(k); } G.scr = 'deck'; }
 function drawDeck() {
-  const o = G.deck, all = o.z ? o.avail : T_ORDER, D = o.z ? FOES : TOWERS; drawNight(); topBar(o.z ? '挑選殭屍' : '挑選植物', o.back); text(o.title, W - 24, 38, 20, '#fff', 'right', INK); const w = Math.min(W - 40, 1140), x = CX - w / 2, cols = 9, g = 7, cw = (w - 36 - g * 8) / cols, ch = 122; card(x, 74, w, 294);
+  const o = G.deck, all = o.z ? o.avail : T_ORDER, D = o.z ? FOES : TOWERS; drawNight(); topBar(o.z ? '挑選殭屍' : '挑選植物', o.back); btn(W - 142, 14, 124, 44, '功能介紹', () => openGuide('deck', G.dk || o.sel[0]), '#8fc7ee', { size: 17 }); text(o.title, W - 156, 38, 17, '#fff', 'right', INK); const w = Math.min(W - 40, 1140), x = CX - w / 2, cols = 9, g = 7, cw = (w - 36 - g * 8) / cols, ch = 122; card(x, 74, w, 294);
   all.forEach((k, i) => {
     const T = D[k], cx = x + 18 + (i % cols) * (cw + g), y = 92 + Math.floor(i / cols) * (ch + 12), ok = o.avail.includes(k), on = o.sel.includes(k), fl = o.z ? T.love : T.fl; box(cx, y, cw, ch, 12, !ok ? '#b9aec4' : on ? BUTTER : '#fff', on ? 6 : 4);
     if (!ok) { drawShade(k, false, cx + cw / 2, y + 50, .85); text('？？？', cx + cw / 2, y + ch - 24, 14, INK, 'center'); return; } if (o.z) drawFoe(k, cx + cw / 2, y + 48, Math.min(.92, cw / 112), on ? G.t + i : 0, { left: true }); else drawTower(k, cx + cw / 2, y + 44, Math.min(.92, cw / 98), { t: on ? G.t + i : 0 }); if (fl) flavorIcon(fl, cx + 15, y + 15, .66); if (on) at(cx + cw - 14, y + 14, 1, () => { circ(0, 0, 9, MINT, 3); line([[-4, 0], [-1, 4], [5, -4]], INK, 2.6); });
