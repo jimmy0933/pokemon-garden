@@ -163,3 +163,20 @@ const STORY = {
   duke: '數羊數到第九萬隻，羊都睡著了，只有牠還醒著。',
   boss: '夢裡在參加吃到飽大賽，已經連續衛冕一百個晚上。'
 };
+
+// 角色定位：[名稱, 顏色, 說明]
+const ROLES = {
+  atk:  ['攻擊', '#ff9a8a', '主要負責把殭屍哄睡'],
+  ctrl: ['控制', '#8fd0f0', '拖慢、推開或定住殭屍'],
+  def:  ['防守', '#d9b48a', '擋在前面給殭屍啃'],
+  sup:  ['輔助', '#c9b0f2', '幫忙收集露珠或讓夥伴更強'],
+  zatk: ['進攻', '#ff9a8a', '靠速度、數量或蠻力往前衝'],
+  zdef: ['防護', '#8fd0f0', '很難哄睡，走在前面擋香氣'],
+  zjmp: ['突破', '#a8dc86', '直接越過前排植物'],
+  zsup: ['輔助', '#c9b0f2', '幫同伴或干擾植物'],
+  zbig: ['頭目', '#ffc94a', '又壯又會吃的大塊頭']
+};
+const ROLE = {}; Object.entries({
+  atk: 'lily foxtail hydra lemon morning pomeg mimosa pomelo bamboo', ctrl: 'mint puff edel lavender', def: 'taro', sup: 'lotus lantern clover euca',
+  zatk: 'cap slipper twins mini bed', zdef: 'blanket pillow bubble umbrella ghost', zjmp: 'tramp cloud', zsup: 'clock snore milk music', zbig: 'boss duke'
+}).forEach(([r, v]) => v.split(' ').forEach(k => { ROLE[k] = r; }));

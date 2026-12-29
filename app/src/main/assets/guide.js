@@ -56,8 +56,11 @@ function drawDex() {
     const cx = x0 + 11 + (i % cols + .5) * cw, y = y0 + 11 + Math.floor(i / cols) * ch, base = y + ch - 23, on = i === sel, big = .84, sy = base - 27 * big, n = tab ? FOES[k].n.replace('殭屍', '') || FOES[k].n : TOWERS[k].n;
     if (on) { ctx.globalAlpha = .45; ell(cx, sy, cw * .43, ch * .4, '#ffd98a'); ctx.globalAlpha = 1; }
     tab ? drawFoe(k, cx, sy, big, on ? t : i, {}) : drawTower(k, cx, sy, big, { t: on ? t : i });
-    text(k === 'mini' ? '小小' : n, cx, base + 10, Math.min(14, cw / 5.5), on ? BUTTER : '#fff', 'center', INK); hit(cx - cw / 2, y, cw, ch, () => guideGo(k));
+    text(k === 'mini' ? '小小' : n, cx, base + 10, Math.min(14, cw / 5.5), on ? BUTTER : '#fff', 'center', INK); roleIcon(ROLE[k], cx - cw / 2 + 13, y + 14, .72); hit(cx - cw / 2, y, cw, ch, () => guideGo(k));
   });
+  // 定位圖例放在最後兩格
+  const rs = Object.keys(ROLES).filter(r => (r[0] === 'z') === !!tab), lx = x0 + 11 + 2 * cw + 8, ly = y0 + 11 + 4 * ch + 6, lh = ch - 34; box(lx, ly, cw * 2 - 16, lh, 9, 'rgba(255,244,222,.94)', 3);
+  rs.forEach((r, i) => { const c = i % 2, rw = Math.ceil(rs.length / 2), ex = lx + 15 + c * (cw - 8), ey = ly + lh * (Math.floor(i / 2) + .5) / rw; roleIcon(r, ex, ey, .66); text(ROLES[r][0] + ' ' + list.filter(k => ROLE[k] === r).length, ex + 13, ey + 1, 14, INK); });
   // 介紹頁
   const k = list[sel], q = GUIDE[k], px = x0 + lw + 14, pw = w - lw - 14, ip = px + 20, iw = pw - 40, T = TOWERS[k], F = FOES[k], D = F || T, fl = tab ? F.love : T.fl, tint = fl ? FLAVORS[fl][1] : '#a884ec', sh = 124, sy = y0 + 14; card(px, y0, pw, h);
   ctx.save(); box(px + 14, sy, pw - 28, sh, 14, tab ? '#4a3a7d' : '#cdeab5', 4); ctx.beginPath(); pBox(px + 14, sy, pw - 28, sh, 14)(ctx); ctx.clip(); const mx = px + 104, ay = sy + 66;
@@ -67,8 +70,8 @@ function drawDex() {
   else { const zz = act < 2.2, s = F.big || ['twins', 'bed', 'clock'].includes(k) ? 1.25 : 1.45; ctx.save(); ctx.translate(mx, ay + 40); if (zz) ctx.rotate(-Math.min(1, act * 3, (2.2 - act) * 3) * 1.3); drawFoe(k, 0, -36, s, zz ? 0 : t, {}); ctx.restore(); }
   ctx.restore(); hit(px + 14, sy, 180, sh, () => { G.dexAct = G.t; sfx(tab ? 'full' : 'up'); });
   // 名字、香味、登場關卡
-  const nx = px + 204, ink = tab ? '#fff' : INK; text(D.n, nx, sy + 27, 25, ink, 'left', tab ? INK : null);
-  const s = fl ? (tab ? '最愛' : '') + FLAVORS[fl][0] + '香' : '輔助', bw = textW(s, 14) + (fl ? 42 : 24); box(nx, sy + 48, bw, 26, 13, fl ? tint : '#cbb9e8', 3.5); if (fl) flavorIcon(fl, nx + 17, sy + 61, .7); text(s, nx + (fl ? 32 : 12), sy + 62, 14, INK);
+  const nx = px + 204, ink = tab ? '#fff' : INK; text(D.n, nx, sy + 27, 25, ink, 'left', tab ? INK : null); const ro = ROLES[ROLE[k]], rx = nx + textW(D.n, 25) + 12; box(rx, sy + 13, 74, 28, 14, ro[1], 4); roleIcon(ROLE[k], rx + 16, sy + 27, .8); text(ro[0], rx + 32, sy + 28, 16, INK);
+  const s = fl ? (tab ? '最愛' : '') + FLAVORS[fl][0] + '香' : '沒有香味', bw = textW(s, 14) + (fl ? 42 : 24); box(nx, sy + 48, bw, 26, 13, fl ? tint : '#cbb9e8', 3.5); if (fl) flavorIcon(fl, nx + 17, sy + 61, .7); text(s, nx + (fl ? 32 : 12), sy + 62, 14, INK);
   if (!tab) { at(nx + bw + 20, sy + 62, .75, () => ICON.dew(1)); text('' + T.cost, nx + bw + 34, sy + 62, 18, INK); }
   text('第 ' + firstLv(k) + ' 關' + (tab ? '登場' : '加入'), nx, sy + 98, 14, tab ? '#d9cff5' : '#4f7040'); btn(px + pw - 118, sy + 80, 92, 32, '聽介紹', () => go(() => { G.dexBack = 1; G.scr = 'intro'; introGo(k, true); }), '#8fc7ee', { size: 15 });
   // 數值
@@ -84,8 +87,8 @@ function drawDex() {
     [1, 2, 3].forEach(i => { const b = (iw - 16) / 3, bx = ip + (i - 1) * (b + 8), on = G.dexLv === i; box(bx, y, b, 36, 11, on ? BUTTER : '#fff', on ? 5 : 3.5); text(i + ' 級', bx + 12, y + 19, 15, INK); at(bx + b - 54, y + 18, .55, () => ICON.dew(1)); text((i > 1 ? '+' : '') + up(i), bx + b - 8, y + 19, 14, '#6a567a', 'right'); hit(bx, y, b, 36, () => { G.dexLv = i; G.dexAct = G.t; }); }); y += 48;
   }
   // 功能與用法
-  const end = y0 + h - 14, hh = (end - y - (q.g.length ? 62 : 0) - 8) / 2, sec = (n, s, c, yy) => { box(ip, yy, iw, hh, 12, '#fff', 3.5); box(ip, yy, 46, hh, 12, c, 3.5); n.split('').forEach((a, i) => text(a, ip + 23, yy + hh / 2 + (i - (n.length - 1) / 2) * 19 + 1, 16, INK, 'center')); const f = 17, n2 = Math.ceil(textW(s, f) / (iw - 68)); wrap(s, ip + 57, yy + hh / 2 - (n2 - 1) * 12 + 1, iw - 76, f, 24, INK); };
-  sec('功能', q.f, '#cdeab5', y); sec(tab ? '對付' : '用法', q.u, '#ffe3a1', y + hh + 8);
+  const end = y0 + h - 14, hh = (end - y - (q.g.length ? 62 : 0) - 8) / 2, sec = (n, s, c, yy) => { box(ip, yy, iw, hh, 12, '#fff', 3.5); box(ip, yy, 46, hh, 12, c, 3.5); n.split('').forEach((a, i) => text(a, ip + 23, yy + hh / 2 + (i - (n.length - 1) / 2) * 19 + 1, 16, INK, 'center')); const lim = hh > 100 ? 4 : 3, rows2 = f => Math.ceil(textW(s, f) / (iw - 80)), f = rows2(17) > lim ? 15 : 17, n2 = rows2(f), lh = f === 17 ? 24 : 21; wrap(s, ip + 57, yy + hh / 2 - (n2 - 1) * lh / 2 + 1, iw - 76, f, lh, INK); };
+  sec('功能', ro[0] + '型，' + ro[2] + '。' + q.f, '#cdeab5', y); sec(tab ? '對付' : '用法', q.u, '#ffe3a1', y + hh + 8);
   if (q.g.length) { const gy = end - 54; box(ip, gy, iw, 54, 12, tab ? '#dff2cf' : '#e4dcff', 3.5); text(tab ? '推薦植物' : '擅長對付', ip + 12, gy + 28, 14, '#6a567a'); const gw = (iw - 84) / q.g.length; q.g.forEach((a, i) => { const gx = ip + 80 + gw * i; tab ? drawTower(a, gx + 22, gy + 28, .5, { t: 0 }) : drawFoe(a, gx + 20, gy + 28, .5, 0, { left: true }); const nm = (tab ? TOWERS : FOES)[a].n, fs = Math.min(14, (gw - 46) / nm.length); text(nm, gx + 43, gy + 28, fs, INK); hit(gx, gy, gw, 54, () => guideGo(a)); }); }
 }
 const RULES = [

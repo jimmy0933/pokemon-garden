@@ -165,7 +165,7 @@ function hud() {
     drawTower(k, x + q.w / 2 + 6, y + 29, .72, { t: ok ? G.t + i : 0 }); at(x + q.w / 2 - 17, y + 59, .5, () => ICON.dew(1)); text('' + T.cost, x + q.w / 2 - 6, y + 60, 15, ok ? INK : '#c23a4c'); if (!ok) box(x, y, q.w, 70, 12, 'rgba(80,60,95,.42)');
     hit(x, TRAY_Y, q.w, 92, id => { if (!ok) return sfx('no'); S.sel = null; S.pick = on ? null : k; S.drag = on ? null : id; sfx('tap'); }, true);
   });
-  if (S.pick) { const T = TOWERS[S.pick], s = T.n + '：' + T.d, w = textW(s, 16) + 36; box(CX - w / 2, TRAY_Y - 42, w, 32, 12, '#fff', 4); text(s, CX, TRAY_Y - 25, 16, INK, 'center'); }
+  if (S.pick) { const T = TOWERS[S.pick], s = T.n + '（' + ROLES[ROLE[S.pick]][0] + '）：' + T.d, w = textW(s, 16) + 36; box(CX - w / 2, TRAY_Y - 42, w, 32, 12, '#fff', 4); text(s, CX, TRAY_Y - 25, 16, INK, 'center'); }
   else if (S.tip > 0 && !S.sel && !S.over) { const w = textW(L.tip, 17) + 40; box(CX - w / 2, TRAY_Y - 44, w, 34, 13, CREAM, 4); text(L.tip, CX, TRAY_Y - 26, 17, INK, 'center'); }
   if (S.sel) towerMenu(S.sel);
   if (G.toast) { const F = FOES[G.toast.k]; box(CX - 172, 62, 344, 50, 14, '#e4dcff', 5); drawFoe(G.toast.k, CX - 142, 89, .62, G.t, {}); text('新客人：' + F.n + '，最愛' + FLAVORS[F.love][0] + '香', CX - 112, 88, 17, INK); flavorIcon(F.love, CX + 148, 87, .8); }
@@ -187,7 +187,7 @@ function result() {
   veil(); const o = S.over, a = S.overT; ctx.save(); const s = back(clamp(a / .35, 0, 1)); ctx.translate(CX, 300); ctx.scale(s, s); ctx.translate(-CX, -300); card(CX - 250, 86, 500, 428);
   if (o.win) {
     text('大家都睡著了！', CX, 130, 36, INK, 'center'); for (let i = 0; i < 3; i++) { const q = a - .4 - i * .25, x = CX + (i - 1) * 92, y = i === 1 ? 194 : 206; star(x, y, 38, '#e2d3bd', 6); if (i < o.st && q > 0) { at(x, y, back(clamp(q / .3, 0, 1)), () => star(0, 0, 38, BUTTER, 6)); if (!o['s' + i]) { o['s' + i] = 1; sfx('star'); } } }
-    if (o.unlock) { text('新夥伴加入！', CX, 274, 19, '#8a5136', 'center'); drawTower(o.unlock, CX - 100, 344, 1.5, { t: G.t }); text(TOWERS[o.unlock].n, CX - 40, 328, 23, INK); text(TOWERS[o.unlock].d, CX - 40, 358, 14, '#6a567a'); }
+    if (o.unlock) { text('新夥伴加入！', CX, 274, 19, '#8a5136', 'center'); drawTower(o.unlock, CX - 100, 344, 1.5, { t: G.t }); text(TOWERS[o.unlock].n, CX - 40, 328, 23, INK); roleIcon(ROLE[o.unlock], CX - 24 + textW(TOWERS[o.unlock].n, 23), 328, .85); text(ROLES[ROLE[o.unlock]][0], CX - 8 + textW(TOWERS[o.unlock].n, 23), 329, 16, INK); text(TOWERS[o.unlock].d, CX - 40, 358, 14, '#6a567a'); }
     else { drawFoe('cap', CX - 80, 340, 1.3, 0, {}); drawTree(CX, 334, 1, G.t); drawFoe('slipper', CX + 80, 340, 1.3, 0, { left: 1 }); }
     if (a > .5) { btn(CX - 214, 430, 200, 56, '回到地圖', to('map'), '#f7a8c4'); if (S.lv < LEVELS.length - 1) btn(CX + 14, 430, 200, 56, '下一關', () => go(() => { G.page = S.lv + 1 >= 10 ? 1 : 0; enterLevel(S.lv + 1); })); else btn(CX + 14, 430, 200, 56, '再玩一次', () => go(() => startLevel(S.lv))); }
   } else {

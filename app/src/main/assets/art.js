@@ -408,3 +408,16 @@ function drawTree(x, y, f, t) {
 const TR_L = TAU / 1.6, PO_L = Math.PI / 1.3;
 function fastTree(f, t) { const n = f > 0 ? Math.max(1, Math.round(f * 10)) : 0, b = f < .5, i = Math.floor(t / TR_L * 12) % 12; sprite('tree' + n + (b ? 'b' : '') + i, [-50, -64, 100, 110], K, () => drawTree(0, 0, f, i / 12 * TR_L)); }
 function fastPortal(x, y, t, on) { const i = Math.floor(t / PO_L * 16) % 16; ctx.save(); ctx.translate(x, y); sprite('po' + (on ? 1 : 0) + i, [-44, -58, 88, 108], K, () => drawPortal(0, 0, i / 16 * PO_L, on)); ctx.restore(); }
+
+// 定位圖示：攻擊＝劍、控制＝雪花、防守＝盾、突破＝向上箭頭、輔助＝加號、頭目＝皇冠
+function roleIcon(r, x, y, s) {
+  at(x, y, s, () => {
+    circ(0, 0, 11, ROLES[r][1], 3.4); const L = (p, w) => line(p, INK, w || 2.8);
+    if (r === 'atk' || r === 'zatk') { L([[-5, 5], [5, -5]], 3.4); L([[-6, 0], [0, 6]]); }
+    else if (r === 'ctrl') [0, 1, 2].forEach(i => { const c = Math.cos(i * Math.PI / 3) * 6.5, d = Math.sin(i * Math.PI / 3) * 6.5; L([[-c, -d], [c, d]], 2.5); });
+    else if (r === 'def' || r === 'zdef') poly([[-5.5, -5.5], [5.5, -5.5], [5.5, 1], [0, 7], [-5.5, 1]], INK);
+    else if (r === 'zjmp') { L([[-5, 0], [0, -5.5], [5, 0]]); L([[0, -5], [0, 6]]); }
+    else if (r === 'zbig') poly([[-6.5, 5], [-6.5, -4], [-3, 0], [0, -6], [3, 0], [6.5, -4], [6.5, 5]], INK);
+    else { L([[-5.5, 0], [5.5, 0]], 3.4); L([[0, -5.5], [0, 5.5]], 3.4); }
+  });
+}
