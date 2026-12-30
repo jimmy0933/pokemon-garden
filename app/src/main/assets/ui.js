@@ -76,23 +76,23 @@ function pips(x, y, v, set) { ['關', '小', '大'].forEach((s, i) => { const on
 function drawSettings() {
   drawNight(); topBar('設定', G.from === 'map' ? 'map' : 'title');
   const w = Math.min(W - 60, 1000), x = CX - w / 2; card(x, 74, w, 366);
-  text('難易度', x + 28, 104, 22, INK); text('過關星星會依難度分開記錄，下一次開始關卡時生效', x + 112, 105, 14, '#7d6a88');
+  text('難易度', x + 28, 104, 22, INK); text('越難，能帶的植物和出現的殭屍種類越多；星星依難度分開記錄', x + 112, 105, 14, '#7d6a88');
   const ks = Object.keys(DIFFS), cw = (w - 56 - 48) / 5;
   ks.forEach((k, i) => {
     const D = DIFFS[k], on = SAVE.diff === k, cx = x + 28 + i * (cw + 12), y = 126; box(cx, y, cw, 140, 14, on ? D.c : '#fff', on ? 7 : 4);
     if (k === 'custom') at(cx + cw / 2, y + 32, 1.5, () => ICON.gear(1)); else for (let j = 0; j <= i; j++) drawFoe('cap', cx + cw / 2 + (j - i / 2) * 24, y + 36, .62, on ? G.t + j : j, {});
-    text(D.n, cx + cw / 2, y + 74, 21, INK, 'center'); wrap(D.d, cx + cw / 2, y + 98, cw - 14, 13, 17, INK, 'center'); if (on) star(cx + cw - 14, y + 12, 11, BUTTER, 4);
+    text(D.n, cx + cw / 2, y + 68, 21, INK, 'center'); text(D.amt ? '角色 ' + D.amt + ' 種' : '角色自訂', cx + cw / 2, y + 127, 15, on ? INK : '#8a5136', 'center'); wrap(D.d, cx + cw / 2, y + 90, cw - 14, 13, 17, INK, 'center'); if (on) star(cx + cw - 14, y + 12, 11, BUTTER, 4);
     hit(cx, y, cw, 140, () => { SAVE.diff = k; save(); sfx('up'); });
   });
-  const cur = diffNow(), cus = SAVE.diff === 'custom', bw = (w - 56 - 36) / 4;
+  const cur = diffNow(), cus = SAVE.diff === 'custom', bw = (w - 56 - 48) / 5;
   CUSTOM.forEach((c, i) => {
-    const bx = x + 28 + i * (bw + 12), y = 282; box(bx, y, bw, 72, 12, cus ? '#efe4ff' : '#f4e6cc', 4); text(c.n, bx + bw / 2, y + 20, 15, '#6a567a', 'center'); text(c.f(cur[c.k]), bx + bw / 2, y + 48, 21, INK, 'center');
-    if (cus) [-1, 1].forEach(s => { const ax = s < 0 ? bx + 8 : bx + bw - 44; box(ax, y + 30, 36, 34, 9, GRAPE, 4); text(s < 0 ? '－' : '＋', ax + 18, y + 48, 18, INK, 'center'); hit(ax - 6, y + 24, 48, 46, () => { const n = clamp(c.v.indexOf(SAVE.custom[c.k]) + s, 0, c.v.length - 1); SAVE.custom[c.k] = c.v[n]; save(); sfx('tap'); }); });
+    const bx = x + 28 + i * (bw + 12), y = 282; box(bx, y, bw, 72, 12, cus ? '#efe4ff' : '#f4e6cc', 4); text(c.n, bx + bw / 2, y + 20, 15, '#6a567a', 'center'); const nb = bw < 165 ? 30 : 36; text(c.f(cur[c.k]), bx + bw / 2, y + 48, bw < 165 ? 17 : 21, INK, 'center');
+    if (cus) [-1, 1].forEach(s => { const ax = s < 0 ? bx + 7 : bx + bw - 7 - nb; box(ax, y + 30, nb, 34, 9, GRAPE, 4); text(s < 0 ? '－' : '＋', ax + nb / 2, y + 48, 18, INK, 'center'); hit(ax - 6, y + 24, 48, 46, () => { const n = clamp(c.v.indexOf(SAVE.custom[c.k]) + s, 0, c.v.length - 1); SAVE.custom[c.k] = c.v[n]; save(); sfx('tap'); }); });
   });
   text('音樂', x + 28, 396, 18, INK); pips(x + 76, 376, SAVE.music, v => SAVE.music = v);
   text('音效', x + 270, 396, 18, INK); pips(x + 318, 376, SAVE.sfx, v => SAVE.sfx = v);
   text('畫面震動', x + 512, 396, 18, INK); box(x + 594, 376, 60, 38, 10, SAVE.shake ? MINT : '#fff', 4); text(SAVE.shake ? '開' : '關', x + 624, 396, 17, INK, 'center'); hit(x + 594, 376, 60, 38, () => { SAVE.shake = !SAVE.shake; save(); sfx('tap'); });
-  btn(x + w - 162, 372, 134, 42, G.ask ? '確定清除？' : '清除進度', () => { if (!G.ask) { G.ask = true; return; } SAVE.cleared = 0; SAVE.stars = {}; SAVE.dex = {}; SAVE.fed = {}; SAVE.deck = null; G.ask = false; save(); }, G.ask ? JAM : '#e2d3bd', { size: 16 });
+  btn(x + w - 162, 372, 134, 42, G.ask ? '確定清除？' : '清除進度', () => { if (!G.ask) { G.ask = true; return; } SAVE.cleared = 0; SAVE.stars = {}; SAVE.dex = {}; SAVE.fed = {}; SAVE.deck = SAVE.decks = null; G.ask = false; save(); }, G.ask ? JAM : '#e2d3bd', { size: 16 });
   F_ORDER.slice(0, 6).forEach((k, i) => drawFoe(k, CX - 300 + i * 120, 530, 1.25, G.t + i, {}));
 }
 
@@ -118,7 +118,7 @@ function drawBoard() {
   });
   board.key = key; ctx.drawImage(board, 0, 0, W, H);
 }
-const TRAY_Y = 508, traySlot = () => { const n = S.deck.length, w = Math.min(98, (W - 40) / n - 8); return { n, w, x0: CX - (n * (w + 8) - 8) / 2 }; };
+const TRAY_Y = 508, traySlot = () => { const n = S.deck.length, g = n > 10 ? 5 : 8, w = Math.min(98, (W - 24) / n - g); return { n, w, g, x0: CX - (n * (w + g) - g) / 2 }; };
 function showRange(T, c, r, m) {
   const x = cellX(c), y = cellY(r), k = 'rgba(255,255,255,.24)'; if (T.wall || T.gain) return; if (T.area) { circ(x, y, T.range * m, k); return; }
   const w = T.range ? Math.min(T.range * m, PORTAL - x) : PORTAL - 10 - x; (T.multi ? [r - 1, r, r + 1] : [r]).filter(q => S.rows.includes(q)).forEach(q => box(x, q * CELL + 8, w, CELL - 20, 14, k));
@@ -161,7 +161,7 @@ function hud() {
   // 菜單列
   box(-20, TRAY_Y, W + 40, 130, 0, '#8a5136', 6); ctx.fillStyle = '#a8683f'; ctx.fillRect(0, TRAY_Y + 3, W, 8);
   const q = traySlot(); S.deck.forEach((k, i) => {
-    const T = TOWERS[k], x = q.x0 + i * (q.w + 8), on = S.pick === k, y = TRAY_Y + (on ? 6 : 16), ok = S.sugar >= T.cost; box(x, y, q.w, 70, 12, on ? '#fff' : CREAM, on ? 7 : 5); if (T.fl) flavorIcon(T.fl, x + 17, y + 16, .72);
+    const T = TOWERS[k], x = q.x0 + i * (q.w + q.g), on = S.pick === k, y = TRAY_Y + (on ? 6 : 16), ok = S.sugar >= T.cost; box(x, y, q.w, 70, 12, on ? '#fff' : CREAM, on ? 7 : 5); if (T.fl) flavorIcon(T.fl, x + 17, y + 16, .72);
     drawTower(k, x + q.w / 2 + 6, y + 29, .72, { t: ok ? G.t + i : 0 }); at(x + q.w / 2 - 17, y + 59, .5, () => ICON.dew(1)); text('' + T.cost, x + q.w / 2 - 6, y + 60, 15, ok ? INK : '#c23a4c'); if (!ok) box(x, y, q.w, 70, 12, 'rgba(80,60,95,.42)');
     hit(x, TRAY_Y, q.w, 92, id => { if (!ok) return sfx('no'); S.sel = null; S.pick = on ? null : k; S.drag = on ? null : id; sfx('tap'); }, true);
   });

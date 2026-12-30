@@ -8,11 +8,16 @@ const rowsOf = lv => LEVELS[lv].rows || [0, 1, 2, 3, 4];
 
 const towersFor = lv => T_ORDER.slice(0, UNLOCK[lv]);
 
+// 每關的殭屍種類隨難度增減：角色數量 4 時最多 4 種，超過 8 時每多 2 種角色就多混進 1 種已登場的殭屍
+function poolOf(lv, amt) {
+  const P = LEVELS[lv].pool; if (amt < 8) { const top = P.filter(k => firstLv(k) === lv + 1).concat(P.filter(k => firstLv(k) !== lv + 1)).slice(0, amt); return P.filter(k => top.includes(k)); }
+  return P.concat(F_ORDER.filter(k => k !== 'mini' && !FOES[k].big && !P.includes(k) && firstLv(k) <= lv + 1).sort((a, b) => firstLv(b) - firstLv(a)).slice(0, Math.floor((amt - 8) / 2)));
+}
 function startLevel(lv) {
   const d = Object.assign({}, diffNow()), taken = new Set((LEVELS[lv].block || []).map(b => b.join(','))), rows = rowsOf(lv);
   for (let r = 0; r < ROWS; r++) if (!rows.includes(r)) for (let c = 0; c < COLS; c++) taken.add(c + ',' + r);
   S = { lv, d, diff: SAVE.diff, t: 0, taken, rows, last: [], sugar: Math.round((175 + lvPow(lv) * 9) * d.sugar), drip: 0, cake: d.cake, cakeMax: d.cake, wave: 0, waves: LEVELS[lv].waves,
-    deck: deckFor(towersFor(lv)), next: 20, queue: [], qT: 0, tw: [], fo: [], sh: [], fx: [], pops: [], pick: null, drag: null, vs: null, zr: 2, nid: 0, sel: null, speed: 1, paused: false, over: null, overT: 0, tip: 10, banner: null, shake: 0, bite: 0 };
+    deck: deckFor(towersFor(lv), d.amt), pool: poolOf(lv, d.amt), next: 20, queue: [], qT: 0, tw: [], fo: [], sh: [], fx: [], pops: [], pick: null, drag: null, vs: null, zr: 2, nid: 0, sel: null, speed: 1, paused: false, over: null, overT: 0, tip: 10, banner: null, shake: 0, bite: 0 };
   SP.clear(); G.scr = 'play';
 }
 // 第二章的成長放緩，靠更多殭屍種類提高變化
@@ -20,7 +25,7 @@ const lvPow = lv => lv < 10 ? lv : 7 + (lv - 10) * .45;
 function waveList(lv, w) {
   const L = LEVELS[lv], out = []; let b = BAL.base + w * BAL.wave + lvPow(lv) * BAL.lv; if (w === L.waves - 1) b *= 1.3;
   // 新的殭屍種類隨波次逐步加入
-  const open = L.pool.slice(0, Math.max(1, Math.ceil(L.pool.length * Math.min(1, (w + 1) / (L.waves * .55)))));
+  const P = S.pool, open = P.slice(0, Math.max(1, Math.ceil(P.length * Math.min(1, (w + 1) / (L.waves * .55)))));
   while (b > .3) { const k = open[Math.floor(Math.random() * open.length)]; out.push(k); b -= FOES[k].w; }
   if (L.boss && w === L.waves - 1) L.boss.forEach((k, i) => out.splice(Math.floor(out.length * (i + 1) / (L.boss.length + 1)), 0, k));
   return out;

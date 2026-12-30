@@ -104,14 +104,16 @@ function drawIntro() {
 
 // ---------- 出場植物挑選（最多 8 種） ----------
 const DECK = 8;
-function deckFor(avail) { if (avail.length <= DECK) return avail; const s = (Array.isArray(SAVE.deck) ? SAVE.deck : []).filter((k, i, a) => avail.includes(k) && a.indexOf(k) === i).slice(0, DECK); if (!s.length) return avail.slice(0, DECK); return s; }
-function autoDeck(avail, pool) {
+// 單人每種角色數量各記一套；8 種沿用舊存檔
+const soloDeck = n => { const a = (SAVE.decks || {})[n] || (n === DECK ? SAVE.deck : null); return Array.isArray(a) ? a : null; };
+function deckFor(avail, n) { if (avail.length <= n) return avail; const s = (soloDeck(n) || []).filter((k, i, a) => avail.includes(k) && a.indexOf(k) === i).slice(0, n); return s.length ? s : avail.slice(0, n); }
+function autoDeck(avail, pool, n) {
   const love = {}; pool.forEach(k => { love[FOES[k].love] = (love[FOES[k].love] || 0) + 1; }); const base = ['lotus', 'lily', 'taro'].filter(k => avail.includes(k));
   const sc = k => (TOWERS[k].fl ? (love[TOWERS[k].fl] || 0) * 1.2 : 2.2) + TOWERS[k].cost / 90; const rest = avail.filter(k => !base.includes(k)).sort((a, b) => sc(b) - sc(a)), out = base.slice(), per = {};
-  for (const k of rest) { if (out.length >= DECK) break; const f = TOWERS[k].fl || '-'; if ((per[f] || 0) >= 2) continue; per[f] = (per[f] || 0) + 1; out.push(k); } for (const k of rest) if (out.length < DECK && !out.includes(k)) out.push(k); return T_ORDER.filter(k => out.includes(k));
+  for (const k of rest) { if (out.length >= n) break; const f = TOWERS[k].fl || '-'; if ((per[f] || 0) >= 2) continue; per[f] = (per[f] || 0) + 1; out.push(k); } for (const k of rest) if (out.length < n && !out.includes(k)) out.push(k); return T_ORDER.filter(k => out.includes(k));
 }
-function enterLevel(lv) { const a = towersFor(lv); if (a.length <= DECK) return startLevel(lv); openDeck({ avail: a, pool: LEVELS[lv].pool.concat(LEVELS[lv].boss || []).filter((k, i, a) => a.indexOf(k) === i), title: '第 ' + (lv + 1) + ' 關　' + LEVELS[lv].n, back: 'map', ok: '出發', fn: () => startLevel(lv) }); }
-function openDeck(o) { G.deck = o; G.dk = null; o.n = o.n || DECK; if (!o.sel) { o.sel = deckFor(o.avail); if (!Array.isArray(SAVE.deck)) o.sel = autoDeck(o.avail, o.pool); else for (const k of autoDeck(o.avail, o.pool)) if (o.sel.length < o.n && !o.sel.includes(k)) o.sel.push(k); } G.scr = 'deck'; }
+function enterLevel(lv) { const a = towersFor(lv), n = diffNow().amt; if (a.length <= n) return startLevel(lv); openDeck({ avail: a, n, pool: poolOf(lv, n).concat(LEVELS[lv].boss || []).filter((k, i, a) => a.indexOf(k) === i), title: '第 ' + (lv + 1) + ' 關　' + LEVELS[lv].n, back: 'map', ok: '出發', fn: () => startLevel(lv) }); }
+function openDeck(o) { G.deck = o; G.dk = null; if (!o.sel) { o.sel = deckFor(o.avail, o.n); if (!soloDeck(o.n)) o.sel = autoDeck(o.avail, o.pool, o.n); else for (const k of autoDeck(o.avail, o.pool, o.n)) if (o.sel.length < o.n && !o.sel.includes(k)) o.sel.push(k); } G.scr = 'deck'; }
 function drawDeck() {
   const o = G.deck, all = o.z ? o.avail : T_ORDER, D = o.z ? FOES : TOWERS; drawNight(); topBar(o.z ? '挑選殭屍' : '挑選植物', o.back); btn(W - 142, 14, 124, 44, '功能介紹', () => openGuide('deck', G.dk || o.sel[0]), '#8fc7ee', { size: 17 }); text(o.title, W - 156, 38, 17, '#fff', 'right', INK); const w = Math.min(W - 40, 1140), x = CX - w / 2, cols = 9, g = 7, cw = (w - 36 - g * 8) / cols, ch = 122; card(x, 74, w, 294);
   all.forEach((k, i) => {
@@ -124,7 +126,7 @@ function drawDeck() {
   box(x, 440, w - 330, 130, 16, '#e4dcff', 5);
   if (o.z) { text('小提醒', x + 18, 464, 15, '#6a567a'); wrap('便宜的殭屍可以很快佔滿每一排；雲朵和彈簧能越過芋頭；牛奶、鬧鐘要跟大家一起走才划算。', x + 18, 492, w - 366, 17, 26, INK); }
   else { text((o.vs ? '殭屍最愛的香味' : '會遇到的殭屍和牠們最愛的香味'), x + 18, 462, 15, '#6a567a'); const P = o.pool, fw = (w - 350) / Math.max(5, P.length); P.forEach((f, i) => { const fx = x + 10 + fw * (i + .5); drawFoe(f, fx - 8, 524, Math.min(.88, fw / 92), G.t + i, { left: true }); flavorIcon(FOES[f].love, fx + fw * .32, 488, .7); }); }
-  btn(x + w - 314, 440, 150, 56, o.def ? '預設搭配' : '自動搭配', () => { o.sel = o.def ? o.def.slice() : autoDeck(o.avail, o.pool); }, '#f7a8c4', { size: 19 }); Object.keys(ROLES).filter(r => (r[0] === 'z') === !!o.z).forEach((r, i, A) => { const g = 150 / A.length, rx = x + w - 152 + g * i + 9; roleIcon(r, rx, 492, .62); text('' + o.sel.filter(k => ROLE[k] === r).length, rx + 9, 493, 14, '#fff', 'left', INK); });
+  btn(x + w - 314, 440, 150, 56, o.def ? '預設搭配' : '自動搭配', () => { o.sel = o.def ? o.def.slice() : autoDeck(o.avail, o.pool, o.n); }, '#f7a8c4', { size: 19 }); Object.keys(ROLES).filter(r => (r[0] === 'z') === !!o.z).forEach((r, i, A) => { const g = 150 / A.length, rx = x + w - 152 + g * i + 9; roleIcon(r, rx, 492, .62); text('' + o.sel.filter(k => ROLE[k] === r).length, rx + 9, 493, 14, '#fff', 'left', INK); });
   text(o.sel.length + '/' + o.n, x + w - 76, 458, 30, '#fff', 'center', INK);
-  btn(x + w - 314, 510, 314, 60, o.ok, () => { if (!o.sel.length) return sfx('no'); const L = all.filter(q => o.sel.includes(q)); if (o.keep) o.keep(L); else SAVE.deck = L; save(); go(o.fn); }, o.sel.length ? BUTTER : '#cfc5d6', { size: 26 });
+  btn(x + w - 314, 510, 314, 60, o.ok, () => { if (!o.sel.length) return sfx('no'); const L = all.filter(q => o.sel.includes(q)); if (o.keep) o.keep(L); else SAVE.decks = Object.assign({}, SAVE.decks, { [o.n]: L }); save(); go(o.fn); }, o.sel.length ? BUTTER : '#cfc5d6', { size: 26 });
 }

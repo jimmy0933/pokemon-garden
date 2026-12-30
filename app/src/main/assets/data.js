@@ -77,22 +77,25 @@ const LEVELS = [
 // 每關開始可用的夥伴數量（依 T_ORDER）
 const UNLOCK = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 14, 15, 16, 17, 17, 18, 18];
 
+// amt：能帶幾種植物，也會影響每關出現幾種殭屍
 const DIFFS = {
-  easy:   { n: '輕鬆', c: '#5fcfae', hp: .7, sp: .9, sugar: 1.3, cake: 15, d: '殭屍很好哄，適合小朋友' },
-  normal: { n: '普通', c: '#6aa8f0', hp: 1, sp: 1, sugar: 1, cake: 10, d: '剛剛好的挑戰' },
-  hard:   { n: '困難', c: '#ff9d3c', hp: 1.12, sp: 1.02, sugar: 1, cake: 7, d: '要好好搭配香味和升級' },
-  insane: { n: '惡夢', c: '#ef5b6b', hp: 1.4, sp: 1.08, sugar: 1, cake: 4, d: '給高手的，不能漏掉幾隻' },
-  custom: { n: '自訂', c: '#a884ec', d: '四個項目自己調' }
+  easy:   { n: '輕鬆', c: '#5fcfae', hp: .7, sp: .9, sugar: 1.3, cake: 15, amt: 4, d: '殭屍很好哄，適合小朋友' },
+  normal: { n: '普通', c: '#6aa8f0', hp: 1, sp: 1, sugar: 1, cake: 10, amt: 8, d: '剛剛好的挑戰' },
+  hard:   { n: '困難', c: '#ff9d3c', hp: 1.12, sp: 1.02, sugar: 1, cake: 7, amt: 12, d: '要好好搭配香味和升級' },
+  insane: { n: '惡夢', c: '#ef5b6b', hp: 1.3, sp: 1.08, sugar: 1, cake: 4, amt: 16, d: '給高手的，不能漏掉幾隻' },
+  custom: { n: '自訂', c: '#a884ec', d: '五個項目自己調' }
 };
 const CUSTOM = [
   { k: 'hp', n: '殭屍精神', v: [.5, .7, .85, 1, 1.2, 1.4, 1.7, 2], f: v => Math.round(v * 100) + '%' },
   { k: 'sp', n: '殭屍速度', v: [.7, .85, 1, 1.15, 1.3], f: v => Math.round(v * 100) + '%' },
   { k: 'sugar', n: '露珠收入', v: [.7, .85, 1, 1.25, 1.5, 2], f: v => Math.round(v * 100) + '%' },
-  { k: 'cake', n: '果子數量', v: [1, 3, 5, 10, 15, 20, 30], f: v => v + ' 顆' }
+  { k: 'cake', n: '果子數量', v: [1, 3, 5, 10, 15, 20, 30], f: v => v + ' 顆' },
+  { k: 'amt', n: '角色數量', v: [4, 6, 8, 10, 12, 14, 16], f: v => v + ' 種' }
 ];
 
-let SAVE = { cleared: 0, stars: {}, dex: {}, fed: {}, diff: 'normal', custom: { hp: 1, sp: 1, sugar: 1, cake: 10 }, music: 2, sfx: 2, shake: true };
+let SAVE = { cleared: 0, stars: {}, dex: {}, fed: {}, diff: 'normal', custom: { hp: 1, sp: 1, sugar: 1, cake: 10, amt: 8 }, music: 2, sfx: 2, shake: true };
 try { const s = JSON.parse(localStorage.getItem('nightsnack_v1') || 'null'); if (s) SAVE = Object.assign(SAVE, s); } catch (e) {}
+if (!(SAVE.custom.amt >= 4)) SAVE.custom.amt = 8;
 function save() { try { localStorage.setItem('nightsnack_v1', JSON.stringify(SAVE)); } catch (e) {} }
 const diffNow = () => SAVE.diff === 'custom' ? SAVE.custom : DIFFS[SAVE.diff];
 const starsOf = (lv, d) => (SAVE.stars[d || SAVE.diff] || {})[lv] || 0;
