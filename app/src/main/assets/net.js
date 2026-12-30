@@ -1,6 +1,6 @@
 'use strict';
 // 同一個 Wi-Fi 的連線對戰。房主負責算戰局並廣播快照；加入的人只送操作、把快照補間成順暢畫面。
-const NET = { v: 4, on: false, host: false, st: 'idle', msg: '', rooms: {}, num: '', cfg: null, sent: '', mid: 0, ev: [], buf: [], ct: null, tk: 0 };
+const NET = { v: 5, on: false, host: false, st: 'idle', msg: '', rooms: {}, num: '', cfg: null, sent: '', mid: 0, ev: [], buf: [], ct: null, tk: 0 };
 const NLAG = .13, NRATE = 1 / 15;
 const hasNet = () => typeof NativeNet !== 'undefined';
 const vsCfg = () => NET.on && !NET.host ? NET.cfg : SAVE.vs;
@@ -50,8 +50,8 @@ function netMsg(m) {
   }
   // 以下是加入者收到房主的訊息
   if (m.t === 'cfg' || m.t === 'start') {
-    const c = m.c; if (!(NET.on || NET.st === 'hi') || !c || !int(c.lv, 0, LEVELS.length - 1) || !own(VMAP, String(c.min)) || !int(c.bal, 0, 2)) return;
-    const cfg = { lv: c.lv, min: c.min, bal: c.bal, flip: !!c.flip };
+    const c = m.c; if (!(NET.on || NET.st === 'hi') || !c || !int(c.lv, 0, LEVELS.length - 1) || !own(VMAP, String(c.min)) || !int(c.bal, 0, 2) || !int(c.amt, 0, 2)) return;
+    const cfg = { lv: c.lv, min: c.min, bal: c.bal, amt: c.amt, flip: !!c.flip };
     if (m.t === 'start') { NET.on = true; force(() => { NET.cfg = cfg; NET.mid = m.m; startVersus(); }); return; }
     NET.cfg = cfg; if (!NET.on) { NET.on = true; force(() => { G.scr = 'vs'; }); } return;
   }
