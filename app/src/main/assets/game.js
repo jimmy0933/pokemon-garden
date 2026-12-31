@@ -18,7 +18,7 @@ function startLevel(lv) {
   for (let r = 0; r < ROWS; r++) if (!rows.includes(r)) for (let c = 0; c < COLS; c++) taken.add(c + ',' + r);
   S = { lv, d, diff: SAVE.diff, t: 0, taken, rows, last: [], sugar: Math.round((175 + lvPow(lv) * 9) * d.sugar), drip: 0, cake: d.cake, cakeMax: d.cake, wave: 0, waves: LEVELS[lv].waves,
     deck: deckFor(towersFor(lv), d.amt), pool: poolOf(lv, d.amt), next: 20, queue: [], qT: 0, tw: [], fo: [], sh: [], fx: [], pops: [], pick: null, drag: null, vs: null, zr: 2, nid: 0, sel: null, speed: 1, paused: false, over: null, overT: 0, tip: 10, banner: null, shake: 0, bite: 0 };
-  SP.clear(); G.scr = 'play';
+  resize(); G.scr = 'play';
 }
 // 第二章的成長放緩，靠更多殭屍種類提高變化
 const lvPow = lv => lv < 10 ? lv : 7 + (lv - 10) * .45;

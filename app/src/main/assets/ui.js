@@ -6,7 +6,7 @@ function resize() {
   const vw = innerWidth, vh = innerHeight, a = clamp(vw / vh, 1.5, 2.3); W = Math.round(H * a);
   const s = Math.min(vw / W, vh / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
   const dpr = Math.min(2.5, devicePixelRatio || 1); cv.width = Math.round(W * s * dpr); cv.height = Math.round(H * s * dpr); K = cv.width / W;
-  CX = W / 2; BS = Math.min(1, (W - 8) / WORLD); BY = 74; BX = CX - (COLS * CELL + 6) * BS / 2; if (S && S.vs) vsLayout(); board = night = null; SP.clear();
+  CX = W / 2; BS = Math.min(1, (W - 8) / WORLD, (trayY() - 88) / (ROWS * CELL)); BY = trayTwo() ? 70 : 74; BX = CX - (COLS * CELL + 6) * BS / 2; if (S && S.vs) vsLayout(); board = night = null; SP.clear();
 }
 addEventListener('resize', resize); resize();
 function offscreen(fn) { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const o = ctx; ctx = c.getContext('2d'); ctx.setTransform(K, 0, 0, K, 0, 0); fn(); ctx = o; return c; }
@@ -118,7 +118,13 @@ function drawBoard() {
   });
   board.key = key; ctx.drawImage(board, 0, 0, W, H);
 }
-const TRAY_Y = 508, traySlot = () => { const n = S.deck.length, g = n > 10 ? 5 : 8, w = Math.min(98, (W - 24) / n - g); return { n, w, g, x0: CX - (n * (w + g) - g) / 2 }; };
+// 超過 8 張卡片就分兩排，戰場縮小一點讓出高度
+function trayTwo() { return !!S && !S.vs && S.deck.length > 8; }
+function trayY() { return trayTwo() ? 466 : 508; }
+function traySlot() {
+  const n = S.deck.length, two = trayTwo(), col = two ? Math.ceil(n / 2) : n, g = 8, w = Math.min(two ? 132 : 98, (W - 24) / col - g), h = two ? 56 : 70;
+  return { two, w, h, at: i => { const r = two && i >= col ? 1 : 0, m = r ? n - col : col; return [CX - (m * (w + g) - g) / 2 + (i - r * col) * (w + g), trayY() + (two ? 13 + r * 61 : 16)]; } };
+}
 function showRange(T, c, r, m) {
   const x = cellX(c), y = cellY(r), k = 'rgba(255,255,255,.24)'; if (T.wall || T.gain) return; if (T.area) { circ(x, y, T.range * m, k); return; }
   const w = T.range ? Math.min(T.range * m, PORTAL - x) : PORTAL - 10 - x; (T.multi ? [r - 1, r, r + 1] : [r]).filter(q => S.rows.includes(q)).forEach(q => box(x, q * CELL + 8, w, CELL - 20, 14, k));
@@ -159,21 +165,23 @@ function hud() {
   if (!S.over && !S.queue.length && S.wave < S.waves) btn(W - 292, 10, 158, 40, (S.wave ? '下一波 ' : '入夜 ') + Math.ceil(S.next), callWave, MINT, { size: 17 });
   btn(W - 124, 10, 50, 40, '×' + S.speed, () => { S.speed = S.speed % 3 + 1; }, S.speed > 1 ? BUTTER : CREAM, { size: 17 }); btn(W - 64, 10, 48, 40, '', () => { S.paused = true; S.pick = null; }, CREAM, { icon: ICON.pause });
   // 菜單列
-  box(-20, TRAY_Y, W + 40, 130, 0, '#8a5136', 6); ctx.fillStyle = '#a8683f'; ctx.fillRect(0, TRAY_Y + 3, W, 8);
+  box(-20, trayY(), W + 40, 170, 0, '#8a5136', 6); ctx.fillStyle = '#a8683f'; ctx.fillRect(0, trayY() + 3, W, 8);
   const q = traySlot(); S.deck.forEach((k, i) => {
-    const T = TOWERS[k], x = q.x0 + i * (q.w + q.g), on = S.pick === k, y = TRAY_Y + (on ? 6 : 16), ok = S.sugar >= T.cost; box(x, y, q.w, 70, 12, on ? '#fff' : CREAM, on ? 7 : 5); if (T.fl) flavorIcon(T.fl, x + 17, y + 16, .72);
-    drawTower(k, x + q.w / 2 + 6, y + 29, .72, { t: ok ? G.t + i : 0 }); at(x + q.w / 2 - 17, y + 59, .5, () => ICON.dew(1)); text('' + T.cost, x + q.w / 2 - 6, y + 60, 15, ok ? INK : '#c23a4c'); if (!ok) box(x, y, q.w, 70, 12, 'rgba(80,60,95,.42)');
-    hit(x, TRAY_Y, q.w, 92, id => { if (!ok) return sfx('no'); S.sel = null; S.pick = on ? null : k; S.drag = on ? null : id; sfx('tap'); }, true);
+    const T = TOWERS[k], [x, y0] = q.at(i), on = S.pick === k, y = y0 - (on ? q.two ? 4 : 10 : 0), ok = S.sugar >= T.cost; box(x, y, q.w, q.h, 12, on ? '#fff' : CREAM, on ? 7 : 5);
+    if (q.two) { drawTower(k, x + q.w * .32, y + 27, .68, { t: ok ? G.t + i : 0 }); if (T.fl) flavorIcon(T.fl, x + q.w * .77, y + 17, .66); at(x + q.w * .77 - 17, y + 40, .46, () => ICON.dew(1)); text('' + T.cost, x + q.w * .77 - 8, y + 41, 15, ok ? INK : '#c23a4c'); }
+    else { if (T.fl) flavorIcon(T.fl, x + 17, y + 16, .72); drawTower(k, x + q.w / 2 + 6, y + 29, .72, { t: ok ? G.t + i : 0 }); at(x + q.w / 2 - 17, y + 59, .5, () => ICON.dew(1)); text('' + T.cost, x + q.w / 2 - 6, y + 60, 15, ok ? INK : '#c23a4c'); }
+    if (!ok) box(x, y, q.w, q.h, 12, 'rgba(80,60,95,.42)');
+    hit(x - 2, q.two ? y0 - 2 : trayY(), q.w + 4, q.two ? 60 : 92, id => { if (!ok) return sfx('no'); S.sel = null; S.pick = on ? null : k; S.drag = on ? null : id; sfx('tap'); }, true);
   });
-  if (S.pick) { const T = TOWERS[S.pick], s = T.n + '（' + ROLES[ROLE[S.pick]][0] + '）：' + T.d, w = textW(s, 16) + 36; box(CX - w / 2, TRAY_Y - 42, w, 32, 12, '#fff', 4); text(s, CX, TRAY_Y - 25, 16, INK, 'center'); }
-  else if (S.tip > 0 && !S.sel && !S.over) { const w = textW(L.tip, 17) + 40; box(CX - w / 2, TRAY_Y - 44, w, 34, 13, CREAM, 4); text(L.tip, CX, TRAY_Y - 26, 17, INK, 'center'); }
+  if (S.pick) { const T = TOWERS[S.pick], s = T.n + '（' + ROLES[ROLE[S.pick]][0] + '）：' + T.d, w = textW(s, 16) + 36; box(CX - w / 2, trayY() - 42, w, 32, 12, '#fff', 4); text(s, CX, trayY() - 25, 16, INK, 'center'); }
+  else if (S.tip > 0 && !S.sel && !S.over) { const w = textW(L.tip, 17) + 40; box(CX - w / 2, trayY() - 44, w, 34, 13, CREAM, 4); text(L.tip, CX, trayY() - 26, 17, INK, 'center'); }
   if (S.sel) towerMenu(S.sel);
   if (G.toast) { const F = FOES[G.toast.k]; box(CX - 172, 62, 344, 50, 14, '#e4dcff', 5); drawFoe(G.toast.k, CX - 142, 89, .62, G.t, {}); text('新客人：' + F.n + '，最愛' + FLAVORS[F.love][0] + '香', CX - 112, 88, 17, INK); flavorIcon(F.love, CX + 148, 87, .8); }
   if (S.banner) { const a = S.banner.t, s = a < .3 ? back(a / .3) : 1; ctx.globalAlpha = clamp((2 - a) * 3, 0, 1); at(CX, 250, s, () => text(S.banner.s, 0, 0, 62, BUTTER, 'center', INK)); ctx.globalAlpha = 1; }
   if (S.over) return result(); if (S.paused) pause();
 }
 function towerMenu(w) {
-  const T = TOWERS[w.k], c = upCost(w), mw = 214, pad = S.vs ? vsPanel().w + 14 : 10, x = clamp(BX + w.x * BS + 46, pad, W - mw - pad), xx = BX + w.x * BS + 46 + mw > W - pad ? BX + w.x * BS - 46 - mw : x, y = clamp(BY + w.y * BS - 70, 62, TRAY_Y - 160);
+  const T = TOWERS[w.k], c = upCost(w), mw = 214, pad = S.vs ? vsPanel().w + 14 : 10, x = clamp(BX + w.x * BS + 46, pad, W - mw - pad), xx = BX + w.x * BS + 46 + mw > W - pad ? BX + w.x * BS - 46 - mw : x, y = clamp(BY + w.y * BS - 70, 62, trayY() - 160);
   hit(xx, y, mw, 150, () => {}); card(xx, y, mw, 150); text(T.n, xx + 16, y + 24, 18, INK); text('等級 ' + w.lv, xx + mw - 14, y + 24, 14, '#7d6a88', 'right');
   btn(xx + 14, y + 42, mw - 28, 42, c ? '升級 ' + c : '已經最高級', () => doUp(w), MINT, { off: !c || S.sugar < c, size: 18 }); btn(xx + 14, y + 96, mw - 28, 36, '收回 +' + sellVal(w), () => doSell(w), '#f7a8c4', { size: 16 });
 }
@@ -210,7 +218,7 @@ cv.addEventListener('pointerup', e => {
   const b = find(px, py), drag = !!S && S.drag === e.pointerId; if (drag) S.drag = null;
   if (b && !b.now && inR(b, d.x, d.y)) { if (!G.ask || G.scr !== 'set') sfx('tap'); return b.fn(); }
   if (G.scr !== 'play' || !S || S.paused || S.over) return;
-  const [x, y] = boardPos(px, py), c = Math.floor(x / CELL), r = Math.floor(y / CELL), on = c >= 0 && r >= 0 && c < COLS && r < ROWS && (S.vs || py < TRAY_Y);
+  const [x, y] = boardPos(px, py), c = Math.floor(x / CELL), r = Math.floor(y / CELL), on = c >= 0 && r >= 0 && c < COLS && r < ROWS && (S.vs || py < trayY());
   if (b && !(drag && on && !b.now)) return; // 還在卡片上：保持選取，改用點的
   if (S.pick) { if (on && doPlace(S.pick, c, r)) S.pick = null; else if (!on) S.pick = null; return; }
   S.sel = on ? S.tw.find(w => w.c === c && w.r === r && w !== S.sel) || null : null; if (S.sel) sfx('tap');
