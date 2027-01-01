@@ -26,7 +26,12 @@
 - 自動存檔、原創音樂、×1～×3 速度
 
 ## 程式
-`app/src/main/assets/`：`data.js`（數值與聲音）、`art.js`（繪圖）、`game.js`（規則）、`versus.js`（雙人對戰）、`net.js`（連線同步）、`guide.js`（功能介紹）、`voice.js`（角色介紹、語音、挑選植物）、`ui.js`（畫面與輸入）。用瀏覽器開 `index.html` 就能玩。
+7.0 起是完全原生的 Android 遊戲（Kotlin＋Canvas，GPU 加速），沒有用遊戲引擎或網頁元件。`app/src/main/java/com/jimmy/pokemongarden/`：
+- `Data`、`Words`（數值與文字）、`Game`（規則）、`Versus`（雙人對戰）、`Net`／`NetLink`（連線）、`Talk`／`Voice`（語音）、`Synth`（即時合成的音樂與音效）
+- `Ctx`（畫筆）、`Art*`（角色與圖示）、`Sprites`（依螢幕解析度在背景畫好角色圖格並逐像素打光）、`Scenes`（夜景與戰場背景）、`Screen*`（各畫面與觸控）
+- `OldSave`：6.x 以前是網頁版，升級後第一次開啟會用隱藏網頁把舊進度讀出來，只做一次
+
+測試：`./gradlew testDebugUnitTest`（截圖、觸控流程、兩機連線、亂按、各難度平衡）；加 `-Dpg.out=資料夾` 會輸出截圖。
 
 ## 建置
 - 推到 master：自動 build debug APK

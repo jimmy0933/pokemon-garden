@@ -1,4 +1,7 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
 android {
     namespace 'com.jimmy.pokemongarden'
     compileSdk 34
@@ -6,8 +9,8 @@ android {
         applicationId 'com.jimmy.pokemongarden'
         minSdk 24
         targetSdk 34
-        versionCode 14
-        versionName '6.5'
+        versionCode 15
+        versionName '7.0'
     }
     signingConfigs {
         release {
@@ -27,4 +30,27 @@ android {
             minifyEnabled false
         }
     }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                maxHeapSize = '2g'
+                maxParallelForks = 3
+                systemProperty 'robolectric.graphicsMode', 'NATIVE'
+                // 已經下載好模擬用的 Android 執行檔時直接使用，不必連網
+                if (System.getenv('ROBO_DEPS')) { systemProperty 'robolectric.offline', 'true'; systemProperty 'robolectric.dependency.dir', System.getenv('ROBO_DEPS') }
+                systemProperties System.properties.findAll { it.key.startsWith('pg.') }
+                testLogging { showStandardStreams = true }
+            }
+        }
+    }
+}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.13'
 }
