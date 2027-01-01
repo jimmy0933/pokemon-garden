@@ -63,7 +63,7 @@ class MainActivity : Activity(), Host {
         hideBars()
     }
     private fun begin(saved: String?) {
-        val mb = (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass / 2; val g = Game(this, saved, mb.coerceIn(56, 150).toLong() shl 20); game = g
+        Chars.open(assets); val mb = (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass / 2; val g = Game(this, saved, mb.coerceIn(56, 150).toLong() shl 20); game = g
         view = GameView(this, g).also { setContentView(it); if (shown) it.start() }
     }
     /** 網路和語音的回報都在別的執行緒，統一回到畫面執行緒處理。 */

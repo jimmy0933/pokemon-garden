@@ -255,63 +255,14 @@ fun Art.prop_moon() {
     star(5.0, 22.0, 5.0, BUTTER, 3.0)
 }
 
-fun Art.drawPortal(x: Double, y: Double, t: Double, on: Boolean) {
-    at(x, y, (if (t(on)) 1.12 else 1.0)) {
-        ell(0.0, 34.0, 26.0, 6.0, rgba(0x2D1B3D, 0.25))
-        if (t(on)) ell(0.0, -2.0, 34.0, 45.0, rgba(0xFFE08A, 0.35))
-        vol(rgb(0x8A6FD0), 5.0, pEll(0.0, -2.0, 25.0, 37.0), VP(d = 5.0))
-        listOf(a(-19.0, -26.0), a(19.0, -26.0), a(-24.0, 6.0), a(24.0, 6.0), a(0.0, -39.0)).eachI { p, i -> star(p[0], p[1], (if (i == 4.0) 7.0 else 4.6), BUTTER, 3.0) }
-        ell(0.0, -2.0, 18.0, 30.0, rgb(0x2A1B52), 4.0)
-        ctx.save()
-        ctx.beginPath()
-        ctx.ellipse(0.0, -2.0, 18.0, 30.0, 0.0, 0.0, TAU)
-        ctx.clip()
-        for (i in rng(0.0, 4.0)) {
-            ctx.save()
-            ctx.translate(0.0, -2.0)
-            ctx.scale(1.0, 1.6)
-            ctx.rotate(-t * 1.3 + i * TAU / 4.0)
-            for (j in rng(0.0, 7.0)) {
-                ctx.globalAlpha = 0.75 - j * 0.09
-                circ(3.0 + j * 2.7, j * 2.2, 3.4 - j * 0.2, (if (t(i % 2.0)) rgb(0xFF9AD0) else rgb(0x8FB4FF)))
-            }
-            ctx.restore()
-        }
-        ctx.globalAlpha = 1.0
-        circ(0.0, -2.0, 5.0, rgb(0xFFF6D0))
-        ctx.restore()
-    }
-}
-
-fun Art.drawTree(x: Double, y: Double, f: Double, t: Double) {
-    ctx.save()
-    ctx.translate(x, y)
-    ell(0.0, 31.0, 34.0, 8.0, rgba(0x2D1B3D, 0.25))
-    val bad = f < 0.5
-    val w = sin((or(t) { 0.0 }) * 1.6) * 1.2
-    vol(rgb(0xA8703F), 5.0, { k ->
-        k.moveTo(-13.0, -12.0)
-        k.lineTo(13.0, -12.0)
-        k.quadraticCurveTo(12.0, 14.0, 26.0, 29.0)
-        k.quadraticCurveTo(14.0, 26.0, 8.0, 31.0)
-        k.quadraticCurveTo(0.0, 26.0, -8.0, 31.0)
-        k.quadraticCurveTo(-14.0, 26.0, -26.0, 29.0)
-        k.quadraticCurveTo(-12.0, 14.0, -13.0, -12.0)
-    }, VP(d = 5.0))
-    ctx.translate(w, 0.0)
-    val B = listOf(a(-22.0, -20.0, 16.0), a(22.0, -20.0, 16.0), a(-14.0, -38.0, 17.0), a(14.0, -38.0, 17.0), a(0.0, -24.0, 18.0))
-    B.each { q -> circ(q[0], q[1], q[2] + 2.7, INK) }
-    B.eachI { q, i -> circ(q[0], q[1], q[2], listOf(rgb(0x4FA353), rgb(0x459650), rgb(0x7CC96A), rgb(0x69BA5E), rgb(0x5FB35A))[i]) }
-    arc(-14.0, -38.0, 12.0, 3.4, 4.8, rgb(0xB5EA9A), 3.4)
-    arc(14.0, -38.0, 12.0, 4.4, 5.5, rgb(0xA5E08C), 3.0)
-    val n = (if (f > 0.0) max(1.0, jround(f * 10.0)) else 0.0)
-    FRUITS.take(n.toInt()).each { p -> fruit(p[0], p[1], 0.82) }
-    ctx.translate(-w, 0.0)
-    face(0.0, 8.0, 0.85, bad)
-    if (t(bad)) {
-        dew(18.0, 2.0, 0.4)
-    }
-    ctx.restore()
+/** 夢境門裡面的漩渦；石門本身是立體圖。 */
+fun Art.portalGlow(t: Double, on: Boolean) {
+    if (on) ell(0.0, -4.0, 36.0, 47.0, rgba(0xFFE08A, 0.35))
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0.0, -2.5, 20.5, 32.0, 0.0, 0.0, TAU); ctx.clip()
+    ctx.fillStyle = Grad(0.0, -2.5, 0.0, 0.0, 32.0).addColorStop(0.0, rgb(0xC9A6FF)).addColorStop(0.3, rgb(0x6A3FC0)).addColorStop(1.0, rgb(0x170B38)); ctx.fillRect(-30.0, -40.0, 60.0, 80.0)
+    ctx.translate(0.0, -2.5); ctx.scale(1.0, 1.56)
+    for (i in 0..3) { ctx.save(); ctx.rotate(-t * 1.3 + i * TAU / 4); for (j in 0..26) { val u = j / 26.0; val r = 2 + u * 20; ctx.globalAlpha = (1 - u) * .34; ctx.beginPath(); ctx.arc(cos(u * 3.4) * r, sin(u * 3.4) * r, 1.2 + u * 3.6, 0.0, TAU); ctx.fillPath(ctx.path, if (i % 2 > 0) rgb(0xFF9AD0) else rgb(0x8FB4FF), 1.6) }; ctx.restore() }
+    ctx.globalAlpha = 1.0; ctx.beginPath(); ctx.arc(0.0, 0.0, 4.0, 0.0, TAU); ctx.fillPath(ctx.path, rgb(0xFFF6D0), 3.0); ctx.restore()
 }
 // 定位圖示：攻擊＝劍、控制＝雪花、防守＝盾、突破＝向上箭頭、輔助＝加號、頭目＝皇冠
 

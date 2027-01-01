@@ -16,6 +16,7 @@ open class FakeHost : Host {
 }
 /** 像真的手機一樣操作：點、拖、跑時間、截圖。 */
 class Rig(val w: Int = 1600, val h: Int = 720, saved: String? = null, val host: FakeHost = FakeHost()) {
+    init { Chars.open(org.robolectric.RuntimeEnvironment.getApplication().assets) }
     val g = Game(host, saved, 400L shl 20, true).also { it.resize(w, h) }; val bmp: Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
     fun frame() { c.save(); g.draw(c); c.restore() }
     fun run(s: Double, dt: Double = 1 / 30.0, draw: Boolean = false) { var t = 0.0; while (t < s) { g.update(dt); if (draw) frame(); t += dt }; frame() }
@@ -38,7 +39,7 @@ class ShotTest {
 @RunWith(RobolectricTestRunner::class) @Config(sdk = [34])
 class AsyncTest {
     @Test fun async() {
-        val g = Game(FakeHost(), null, 96L shl 20, false); g.resize(2400, 1080); g.SAVE.cleared = 20.0; g.SAVE.diff = "insane"; val b = Bitmap.createBitmap(2400, 1080, Bitmap.Config.ARGB_8888); val c = Canvas(b); val loop = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        Chars.open(org.robolectric.RuntimeEnvironment.getApplication().assets); val g = Game(FakeHost(), null, 96L shl 20, false); g.resize(2400, 1080); g.SAVE.cleared = 20.0; g.SAVE.diff = "insane"; val b = Bitmap.createBitmap(2400, 1080, Bitmap.Config.ARGB_8888); val c = Canvas(b); val loop = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
         var worst = 0.0; fun run(s: Double): Double { var n = 0; var sum = 0.0; val e = System.nanoTime() + (s * 1e9).toLong(); while (System.nanoTime() < e) { loop.idle(); val t = System.nanoTime(); g.update(1 / 60.0); g.draw(c); val d = (System.nanoTime() - t) / 1e6; sum += d; n++; worst = maxOf(worst, d) }; return sum / n }
         run(1.0); worst = 0.0; g.G.scr = "intro"; println("PG 介紹頁第一次開 ${run(.1)} ms，最慢 $worst"); run(3.0); ArtTest.out(b, "async_intro"); worst = 0.0; g.startVersus(); g.startLevel(13.0); run(2.0); worst = 0.0
         g.S.sugar = 99999.0; var i = 0; for (r in 0..4) for (x in 0..4) { g.place(g.S.deck[i++ % g.S.deck.size], x.toDouble(), r.toDouble()) }; F_ORDER.take(12).forEachIndexed { q, k -> g.spawn(k, (q % 5).toDouble(), 0.0) }

@@ -41,11 +41,12 @@ class Sprites(private val maxBytes: Long, private val sync: Boolean) {
     fun clear() { map.clear(); last.clear(); busy.clear(); bytes = 0; gen++ }
 
     /** 還沒有任何一張可用時回傳 null，那一格先不畫這個角色。now = 小圖示，直接畫好。 */
-    fun get(anim: String, frame: Int, b: DoubleArray, q: Double, now: Boolean = false, fn: Art.() -> Unit): Sprite? {
+    fun get(anim: String, frame: Int, b: DoubleArray, q: Double, now: Boolean = false, fn: Art.() -> Unit) = get(anim, frame, now) { make(local.get()!!, b, q, fn) }
+    fun get(anim: String, frame: Int, now: Boolean = false, mk: () -> Sprite): Sprite? {
         val key = "$anim#$frame"; map[key]?.let { last[anim] = key; return it }
-        if (sync || now) return make(local.get()!!, b, q, fn).also { put(anim, key, it) }
+        if (sync || now) return mk().also { put(anim, key, it) }
         val sub = last[anim]?.let { map[it] } ?: last[base(anim)]?.let { map[it] }
-        warm(anim, frame, b, q, fn, if (sub == null) 0 else 1); return sub
+        warm(anim, frame, if (sub == null) 0 else 1, mk); return sub
     }
     /** 急的先畫；排太久的動作多半已經過去了，丟掉，需要時會再排。 */
     private inner class Job(val pri: Int, val key: String, val run: () -> Unit) : Runnable, Comparable<Job> {
@@ -53,9 +54,9 @@ class Sprites(private val maxBytes: Long, private val sync: Boolean) {
         override fun compareTo(other: Job) = if (pri != other.pri) pri - other.pri else at.compareTo(other.at)
         override fun run() { if (g != gen) return; if (pri > 0 && System.nanoTime() - at > 1_200_000_000L) main.post { if (g == gen) busy.remove(key) } else run.invoke() }
     }
-    fun warm(anim: String, frame: Int, b: DoubleArray, q: Double, fn: Art.() -> Unit, pri: Int = 1) {
+    private fun warm(anim: String, frame: Int, pri: Int, mk: () -> Sprite) {
         val key = "$anim#$frame"; if (map.containsKey(key) || !busy.add(key)) return; val g = gen
-        pool.execute(Job(pri, key) { val s = make(local.get()!!, b, q, fn); main.post { if (g == gen) { busy.remove(key); if (!map.containsKey(key)) put(anim, key, s) } } })
+        pool.execute(Job(pri, key) { val s = mk(); main.post { if (g == gen) { busy.remove(key); if (!map.containsKey(key)) put(anim, key, s) } } })
     }
     private fun base(anim: String) = "~" + anim.substringBefore('@')
     private fun put(anim: String, key: String, s: Sprite) {
@@ -106,10 +107,12 @@ class Sprites(private val maxBytes: Long, private val sync: Boolean) {
     }
 }
 
-val TB = a(-50.0, -64.0, 100.0, 106.0)
-val FB = a(-62.0, -78.0, 126.0, 120.0)
-const val TF = 12 // 植物一圈幾格
-const val FN = 14
+const val TF = 8 // 植物一圈幾格
+const val FN = 24 // 殭屍走一圈幾格
+const val EN = 6 // 啃一圈幾格
+// 動畫一圈的長度
+const val T_LOOP = TAU / 2.6
+const val F_LOOP = TAU / 3.5
 
 /** 依畫面上的大小挑解析度，放大的角色也一樣清楚。 */
 fun sizeOf(s: Double) = when { s <= .8 -> .9; s <= 1.15 -> 1.2; s <= 1.5 -> 1.6; s <= 2.1 -> 2.1; else -> 3.5 }
@@ -122,31 +125,43 @@ private fun Art.paste(s: Sprite?, flash: Paint? = null) { if (s == null) return;
 /** 不會動的小圖：畫一次之後直接貼。畫圖格時則直接畫進去。 */
 fun Art.still(key: String, b: DoubleArray, fn: Art.() -> Unit) { val p = this as? Painter; if (p == null) fn() else paste(p.sprites.get("i$key", 0, b, p.K * 1.5, true, fn)) }
 
+/** 角色圖：畫面上走快取，畫進別的圖裡時直接讀。 */
+private fun Art.pic(anim: String, n: String, f: Int, z: Double): Sprite? { val p = this as? Painter ?: return Chars.still(n); val q = p.K * z; return p.sprites.get("$anim@$z", f) { Chars.load(n, q) } }
+/** 兩格之間用淡入接起來，動作不會一頓一頓。 */
+private fun Art.blend(n: Int, at: Double, get: (Int) -> Sprite?) { val u = at * n; val f = Math.floorMod(floor(u).toInt(), n); val s = get(f); paste(s); val d = u - floor(u); if (d > .04) { val b = get((f + 1) % n); if (b !== s) { ctx.globalAlpha *= d; paste(b); ctx.globalAlpha /= d } } }
+private fun hero(z: Double) = z > 2.5
+
 fun Art.drawTower(k: String, x: Double, y: Double, s: Double, o: TO = TO()) {
-    val t = o.t; val L = if (o.look > 0) o.look else if (o.lv > 0) o.lv else 1.0; val m = o.rec > 0; val r = if (m) o.rec * 5 else 0.0; val br = sin(t * 2.6) * .025
-    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(0.0, 26.0); ctx.scale(1 + br + r * .1, 1 - br - r * .12); ctx.translate(0.0, -26.0)
-    val p = this as? Painter
-    if (p == null) rawTower(k, TO(t = t, look = L, rec = o.rec, sad = o.sad, low = o.low)) else {
-        val f = if (m) 0 else Math.floorMod(floor(t / T_LOOP * TF).toInt(), TF); val z = sizeOf(s); val v = TO(t = f.toDouble() / TF * T_LOOP, look = L, rec = if (m) 1.0 else 0.0, sad = o.sad, low = o.low)
-        paste(p.sprites.get(k + L.toInt() + (if (m) "m" else "") + (if (o.sad) "s" else "") + (if (o.low) "l" else "") + "@" + z, f, TB, p.K * z) { rawTower(k, v) })
+    val t = o.t; val L = (if (o.look > 0) o.look else if (o.lv > 0) o.lv else 1.0).toInt(); val m = o.rec > 0; val r = if (m) o.rec * 5 else 0.0; val br = sin(t * 2.6) * .022; val z = sizeOf(s); val n = "$k$L"
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(0.0, 26.0); ctx.scale(1 + br + r * .1, 1 - br - r * .12); ctx.sway(sin(t * 1.3) * .02); ctx.translate(0.0, -26.0)
+    when {
+        hero(z) -> paste(pic(n + (if (m) "M" else "H"), n + (if (m) "h1" else "h0"), 0, z))
+        m -> paste(pic(n + "m", n + "m0", 0, z))
+        o.low -> paste(pic(n + "l", n + "l0", 0, z))
+        o.sad -> paste(pic(n + "s", n + "s0", 0, z))
+        else -> blend(TF, t / T_LOOP) { f -> pic(n, n + "i$f", f, z) }
     }
     ctx.restore(); for (i in 0 until o.lv.toInt()) star(x + (i - (o.lv - 1) / 2) * 13 * s, y + 32 * s, 6.5 * s, BUTTER, 3.0)
 }
-fun Art.drawFoe(k: String, x: Double, y: Double, s: Double, t: Double, o: FO = FO()) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(s * (if (o.left) -1 else 1), s); val p = this as? Painter
-    if (p == null) rawFoe(k, t, o.eat) else {
-        val n = if (o.eat) 7 else FN; val f = Math.floorMod(floor(t / F_LOOP * n).toInt(), n); val z = sizeOf(s); val e = o.eat
-        paste(p.sprites.get("f" + k + (if (e) "e" else "") + "@" + z, f, FB, p.K * z) { rawFoe(k, f.toDouble() / n * F_LOOP, e) })
+private const val BODY = .87 // 殭屍比植物高，整體縮一點才不會蓋到上一排
+fun Art.drawFoe(k: String, x: Double, y: Double, s: Double, t: Double, o: FO = FO()) { // 原圖朝左
+    ctx.save(); ctx.translate(x, y); ctx.translate(0.0, 27.0 * s); ctx.scale(s * BODY * (if (o.left) 1 else -1), s * BODY); ctx.translate(0.0, -27.0); val z = sizeOf(s); val n = "f$k"
+    when {
+        hero(z) -> { ctx.translate(0.0, 27.0); ctx.sway(sin(t * 1.75) * .035, 1 + sin(t * 3.5) * .008); ctx.translate(0.0, -27.0); paste(pic(n + "H", n + "h0", 0, z)) }
+        o.eat -> { val f = Math.floorMod(floor(t / F_LOOP * 2 * EN).toInt(), EN); paste(pic(n + "e", n + "e$f", f, z)); for (i in 0..2) { val q = (t / F_LOOP * 2 + i / 3.0) % 1; ctx.globalAlpha *= 1 - q; leaf(-24 - q * 12, -8 - sin(q * 3) * 12 + i * 3, 7.0, 3.0, i + q * 3, LEAF, 0.0); ctx.globalAlpha /= max(1e-6, 1 - q) } }
+        else -> { val f = Math.floorMod(floor(t / F_LOOP * FN).toInt(), FN); paste(pic(n, n + "w$f", f, z)) }
     }
     if (o.slow) { ctx.globalAlpha *= .35; circ(0.0, -4.0, 30.0, rgb(0x9FE0FF)); ctx.globalAlpha /= .35; for (q in listOf(a(-17.0, -30.0), a(17.0, -26.0), a(-20.0, 6.0))) for (i in 0..2) { val w = i * Math.PI / 3 + t; val c = kotlin.math.cos(w) * 5; val d = sin(w) * 5; ctx.seg(q[0] + c, q[1] + d, q[0] - c, q[1] - d, -1, 2.2) } }
     ctx.restore()
 }
 private val SHADE = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { colorFilter = PorterDuffColorFilter(rgb(0x1D0F2B), PorterDuff.Mode.SRC_IN) }
 /** 未解鎖的剪影。 */
-fun Painter.drawShade(k: String, x: Double, y: Double, s: Double) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = .55; paste(sprites.get(k + "1@1.2", 0, TB, K * 1.2) { rawTower(k, TO(look = 1.0)) }, SHADE); ctx.restore() }
+fun Painter.drawShade(k: String, x: Double, y: Double, s: Double) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = .55; paste(pic(k + "1", k + "1i0", 0, sizeOf(s)), SHADE); ctx.restore() }
 
 // 對戰場上每排都有果樹和夢境門
-private const val TR_L = TAU / 1.6
 private const val PO_L = Math.PI / 1.3
-fun Painter.fastTree(f: Double, t: Double) { val n = if (f > 0) max(1.0, jround(f * 10)).toInt() else 0; val i = Math.floorMod(floor(t / TR_L * 12).toInt(), 12); paste(sprites.get("tree$n" + (if (f < .5) "b" else ""), i, a(-50.0, -64.0, 100.0, 110.0), K) { drawTree(0.0, 0.0, f, i / 12.0 * TR_L) }) }
-fun Painter.fastPortal(x: Double, y: Double, t: Double, on: Boolean) { val i = Math.floorMod(floor(t / PO_L * 18).toInt(), 18); ctx.save(); ctx.translate(x, y); paste(sprites.get("po$on", i, a(-44.0, -58.0, 88.0, 108.0), K) { drawPortal(0.0, 0.0, i / 18.0 * PO_L, on) }); ctx.restore() }
+fun Painter.fastTree(f: Double, t: Double) { val n = if (f > 0) max(1.0, jround(f * 10)).toInt() else 0; ctx.save(); ctx.translate(0.0, 27.0); ctx.sway(sin(t * 1.6) * .022); ctx.translate(0.0, -27.0); paste(pic("tree$n", "tree${n}x0", 0, 1.2)); ctx.restore() }
+fun Painter.fastPortal(x: Double, y: Double, t: Double, on: Boolean) {
+    val i = Math.floorMod(floor(t / PO_L * 18).toInt(), 18); ctx.save(); ctx.translate(x, y); if (on) { ctx.translate(0.0, 27.0); ctx.scale(1.12, 1.12); ctx.translate(0.0, -27.0) }
+    paste(sprites.get("po$on", i, a(-44.0, -58.0, 88.0, 108.0), K) { portalGlow(i / 18.0 * PO_L, on) }); paste(pic("portal", "portalx0", 0, 1.2)); ctx.restore()
+}

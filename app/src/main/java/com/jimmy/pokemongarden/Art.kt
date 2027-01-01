@@ -14,19 +14,12 @@ class VP(val d: Double = 5.0, val inn: (() -> Unit)? = null, val mat: Int = 0)
 /** 植物選項：rec 攻擊動作、sad 快被啃光、low 休息中。 */
 class TO(val t: Double = 0.0, val lv: Double = 0.0, val look: Double = 0.0, val rec: Double = 0.0, val sad: Boolean = false, val low: Boolean = false)
 class FO(val left: Boolean = false, val slow: Boolean = false, val eat: Boolean = false)
-/** 夢遊殭屍的穿著。 */
-class SO(
-    val pj: Int = 0, val pat: String = "dot", val pc: Int = 0, val cap: Int = 0, val skin: Int = rgb(0xB7B2EC), val hair: String? = null, val hc: Int = rgb(0x5B4A86),
-    val eyes: String = "half", val iris: Int = rgb(0xFFB52E), val dry: Boolean = false, val shoe: Boolean = false, val noFeet: Boolean = false, val noHair: Boolean = false,
-    val arm1: Boolean = false, val arm2: Boolean = false, val belly: Boolean = false, val bare: Boolean = false, val top: ((Double) -> Unit)? = null
-)
 
 /** 繪圖基底。每個執行緒各有一份，才能在背景先把角色圖格畫好。 */
 open class Art(var ctx: Ctx) {
     var iris = rgb(0x7A4A2A)
     var blink = false
     var sadFace = false
-    var eating = false
     val ICON by lazy { Icons(this) }
     internal val inv = Path()
     internal val rf = RectF()
@@ -167,16 +160,6 @@ fun Art.leaf(x: Double, y: Double, len: Double, w: Double, rot: Double, c: Int, 
         }
     })); ctx.restore()
 }
-fun Art.curve(p: DoubleArray, c: Int, w: Double) {
-    fun go(col: Int, lw: Double, o: Double) { ctx.beginPath(); ctx.moveTo(p[0] + o, p[1]); ctx.bezierCurveTo(p[2] + o, p[3], p[4] + o, p[5], p[6] + o, p[7]); ctx.strokePath(ctx.path, col, lw) }
-    go(dk(c), w + 3.6, 0.0); go(c, w, 0.0); go(mix(c, rgb(0x103A2A), .35), w * .34, w * .24); go(mix(c, -1, .5), w * .26, -w * .22)
-}
-fun Art.pot(c: Int, w: Double, y: Double) {
-    vol(c, 4.0, pPoly(listOf(a(-w * .82, y + 5), a(w * .82, y + 5), a(w * .62, 27.0), a(-w * .62, 27.0))), VP(d = 4.0, inn = {
-        val q = mix(c, -1, .55); ctx.seg(-w, y + 12, w, y + 12, mix(c, INK, .25), 1.0); for (i in -3..3) { circ(i * w * .24, y + 16.2, 1.3, q); ctx.seg(i * w * .24 + 1.8, y + 14.6, i * w * .24 + 1.8, y + 18, rgba(0xFFFFFF, .3), .6) }
-    })); vol(c, 4.0, pBox(-w, y, w * 2, 8.0, 3.0), VP(d = 3.0, inn = { ctx.seg(-w, y + 5.8, w, y + 5.8, mix(c, INK, .2), .8) }))
-    ell(0.0, y + .4, w * .78, 1.6, rgb(0x5B3A2E)) // 盆土
-}
 fun Art.bell(x: Double, y: Double, s: Double, c: Int, r: Double = 0.0) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(s, s)
     vol(c, 4.0 / max(.6, s), { k -> k.moveTo(-6.0, -18.0); k.bezierCurveTo(-17.0, -16.0, -13.0, 2.0, -21.0, 10.0); k.quadraticCurveTo(-18.0, 17.0, -11.0, 12.0); k.quadraticCurveTo(-5.5, 20.0, 0.0, 13.0); k.quadraticCurveTo(5.5, 20.0, 11.0, 12.0); k.quadraticCurveTo(18.0, 17.0, 21.0, 10.0); k.bezierCurveTo(13.0, 2.0, 17.0, -16.0, 6.0, -18.0); k.closePath() }, VP(d = 5.0, inn = {
@@ -195,18 +178,6 @@ fun Art.fruit(x: Double, y: Double, s: Double) = at(x, y, s) {
 fun Art.lemon(x: Double, y: Double, s: Double, r: Double = 0.0) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(s, s)
     vol(rgb(0xFFDD3C), 3.6, { k -> k.moveTo(-12.0, 0.0); k.quadraticCurveTo(-7.0, -9.0, 0.0, -8.0); k.quadraticCurveTo(7.0, -9.0, 12.0, 0.0); k.quadraticCurveTo(7.0, 9.0, 0.0, 8.0); k.quadraticCurveTo(-7.0, 9.0, -12.0, 0.0) }, VP(d = 3.0, inn = { for (i in 0 until 16) circ(-9.0 + i * 7 % 19, -6.0 + i * 5 % 13, .5, if (i % 2 > 0) rgba(0xC98A10, .5) else rgba(0xFFFFE0, .8)) })); shine(-3.0, -3.2, 2.8, 1.2, -.3); ctx.restore()
-}
-fun Art.hand(x: Double, y: Double, r: Double, sk: Int) { // 張開的小手
-    ctx.save(); ctx.translate(x, y); ctx.rotate(r)
-    for (q in listOf(a(-3.4, -.35), a(0.0, 0.0), a(3.4, .35))) { vol(sk, 2.8, pEll(6.0, q[0], 4.7, 2.3, q[1]), VP(d = 1.4)); ell(9.3, q[0] * 1.35, 1.25, 1.0, mix(sk, -1, .72)) }
-    vol(sk, 3.0, pCirc(0.0, 0.0, 5.0), VP(d = 2.0)); arc(.6, .4, 2.4, -.9, .9, rgba(0x3C1E64, .3), .9); ctx.restore()
-}
-fun Art.nightcap(c: Int, st: Double, x: Double = 0.0, y: Double = 0.0, s: Double = 1.0) = at(x, y, s) {
-    vol(c, 3.8, { k -> k.moveTo(-17.0, -20.0); k.bezierCurveTo(-16.0, -44.0, -22.0, -46.0, -30.0, -33 + st * 2); k.bezierCurveTo(-32.0, -58.0, 10.0, -56.0, 17.0, -20.0); k.closePath() }, VP(d = 5.0, mat = 1, inn = {
-        for (i in 0..3) { ctx.beginPath(); ctx.moveTo(-14.0 + i * 9, -20.0); ctx.quadraticCurveTo(-14.0 + i * 7, -40.0, -20.0 + i * 2, -50.0); ctx.strokePath(ctx.path, rgba(0x200A40, .2), 1.3) }
-        for (p in listOf(a(-8.0, -34.0), a(6.0, -38.0), a(9.0, -27.0), a(-20.0, -42.0))) star(p[0], p[1], 3.0, rgb(0xFFF3C0), 0.0)
-    }))
-    vol(-1, 3.6, pBox(-20.0, -24.5, 40.0, 9.5, 4.7), VP(d = 3.0, mat = 2)); vol(-1, 3.2, pCirc(-30.0, -31 + st * 2, 5.8), VP(d = 2.5, mat = 2))
 }
 /** 向外淡出的光暈。 */
 fun Art.glow(x: Double, y: Double, r: Double, c: Int) { ctx.beginPath(); ctx.arc(x, y, r, 0.0, TAU); ctx.fillPath(ctx.path, Grad(x, y, 0.0, 0.0, r).addColorStop(0.0, c).addColorStop(.45, rgba(c, (c ushr 24) / 255.0 * .55)).addColorStop(1.0, c and 0xFFFFFF)) }

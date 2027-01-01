@@ -64,7 +64,7 @@ val FOES = linkedMapOf(
     "ghost" to Zombie(n = "床單殭屍", hp = 175.0, sp = 17.0, w = 2.0, gold = 11.0, love = "sweet", fade = true, d = "披著床單，隔一陣子就會變透明，暫時打不到。"),
     "music" to Zombie(n = "音樂盒殭屍", hp = 270.0, sp = 13.0, w = 2.8, gold = 14.0, love = "sour", call = 9.0, d = "轉動音樂盒，就會叫小小殭屍過來。"),
     "bed" to Zombie(n = "滑輪床殭屍", hp = 430.0, sp = 14.0, w = 3.4, gold = 16.0, love = "salty", eat = 420.0, heavy = true, d = "推著有輪子的床，植物一下就被壓扁！"),
-    "boss" to Zombie(n = "大胃王", hp = 2300.0, sp = 8.0, w = 14.0, gold = 60.0, love = "sour", big = true, bite = 5.0, eat = 110.0, d = "帶著刀叉和圍兜，一次吃掉 5 顆果子！"),
+    "boss" to Zombie(n = "大胃王", hp = 2300.0, sp = 8.0, w = 14.0, gold = 60.0, love = "sour", big = true, bite = 5.0, eat = 110.0, d = "帶著大叉子和圍兜，一次吃掉 5 顆果子！"),
     "duke" to Zombie(n = "失眠伯爵", hp = 2000.0, sp = 8.0, w = 14.0, gold = 60.0, love = "cold", big = true, bite = 5.0, eat = 60.0, call = 10.0, nap = 7.0, d = "從來睡不著，會叫來小小殭屍，還讓植物打瞌睡。")
 )
 val F_ORDER = FOES.keys.toList()

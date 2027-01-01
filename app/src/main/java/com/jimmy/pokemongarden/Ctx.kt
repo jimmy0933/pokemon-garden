@@ -45,6 +45,8 @@ class Ctx(var canvas: Canvas, val hq: Boolean) {
     fun translate(x: Double, y: Double) = canvas.translate(x.toFloat(), y.toFloat())
     fun scale(x: Double, y: Double) = canvas.scale(x.toFloat(), y.toFloat())
     fun rotate(r: Double) = canvas.rotate(Math.toDegrees(r).toFloat())
+    /** 底部不動、上面左右搖。 */
+    fun sway(k: Double, sy: Double = 1.0) { canvas.skew(k.toFloat(), 0f); canvas.scale(1f, sy.toFloat()) }
     fun reset() { n = 0; globalAlpha = 1.0 }
 
     fun createLinearGradient(x0: Double, y0: Double, x1: Double, y1: Double) = Grad(x0, y0, x1, y1)
