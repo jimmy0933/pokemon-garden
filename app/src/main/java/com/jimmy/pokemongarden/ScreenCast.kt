@@ -114,13 +114,20 @@ fun Game.drawIntro() {
     card(px, sy, pw, sh)
     run {
         text(D.n, px + 26.0, sy + 38.0, 32.0, INK)
-        val nx = px + 40.0 + textW(D.n, 32.0)
+        var nx = px + 40.0 + textW(D.n, 32.0)
         if (t(fl)) {
             val s = (if (foe) "最愛" else "") + s(FL(fl).n) + "香"
             val v = textW(s, 15.0) + 46.0
             box(nx, sy + 23.0, v, 30.0, 14.0, FL(fl).c, 3.5)
             flavorIcon(fl, nx + 19.0, sy + 38.0, 0.76)
             text(s, nx + 36.0, sy + 39.0, 15.0, INK)
+            nx += v + 8.0
+        }
+        val R = ro(ROLE.getValue(k)) // 定位標籤
+        if (nx + 90.0 < px + pw - 134.0) {
+            box(nx, sy + 23.0, 90.0, 30.0, 14.0, R.c, 3.5)
+            roleIcon(ROLE.getValue(k), nx + 18.0, sy + 38.0, 0.8)
+            text(R.n + "型", nx + 34.0, sy + 39.0, 15.0, INK)
         }
         val say = (VO.on && VO.k == k)
         btn(px + pw - 128.0, sy + 16.0, 104.0, 46.0, (if (say) "停止" else "聽聲音"), {
@@ -133,7 +140,9 @@ fun Game.drawIntro() {
         ctx.fillStyle = -1
         ctx.fillRect(px + 23.0, sy + 128.0, 8.0, 30.0)
         val n = (if ((say && !VO.wait)) ceil(clamp((t - VO.t0) / (VO.dur * 0.92), 0.0, 1.0) * q.line.len) else (if (say) 0.0 else q.line.len))
-        wrap(q.line.take(n.toInt()), px + 42.0, sy + 100.0, pw - 84.0, 19.0, 30.0, INK)
+        var fs = 19.0 // 整段放得進對話框的最大字級
+        while (fs > 12.0 && lines(q.line, pw - 84.0, fs).size * fs * 1.5 > 140.0) fs -= 0.5
+        wrap(q.line.take(n.toInt()), px + 42.0, sy + 86.0 + fs * 0.75, pw - 84.0, fs, fs * 1.5, INK)
         if ((say && VO.wait)) text("…", px + 42.0, sy + 100.0, 24.0, INK)
         listOf(listOf("定位", s(ro(ROLE.getValue(k)).n) + "型"), listOf("個性", q.tr), listOf("喜歡", q.li), listOf("討厭", q.ha)).eachI { a, i ->
             val cw = (pw - 44.0 - 24.0) / 4.0

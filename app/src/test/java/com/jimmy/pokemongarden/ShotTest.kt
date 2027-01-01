@@ -33,6 +33,12 @@ class ShotTest {
         val r = Rig(); r.full(); val g = r.g; g.startLevel(3.0); g.S.sugar = 9999.0; listOf("lily", "lotus", "mint", "taro", "hydra", "puff", "foxtail").forEachIndexed { i, k -> g.place(k, (i % 4).toDouble(), (i % 5).toDouble()) }; g.S.tw[0].lv = 3.0; g.callWave(); r.run(16.0); g.S.tip = 0.0; r.shot("play"); g.S.sel = g.S.tw[2]; r.shot("play_sel"); g.S.sel = null; g.S.paused = true; r.shot("pause")
         g.S.paused = false; g.end(true); r.run(2.0); r.shot("win"); g.startLevel(12.0); g.SAVE.diff = "insane"; g.startLevel(12.0); r.shot("play2"); g.end(false); r.run(1.0); r.shot("lose")
     }
+    /** 每個角色都要說出自己是哪一型，語音唸的和畫面上的一樣。 */
+    @Test fun types() {
+        val r = Rig(1280, 800); r.full(); r.g.G.scr = "intro"
+        for (k in T_ORDER + F_ORDER) { r.g.introGo(k, true); assertTrue(k, r.host.said.last().second.contains(ROLES.getValue(ROLE.getValue(k)).n + "型")); assertTrue(k, r.g.lines(INTRO.getValue(k).line, 420.0, 12.0).size <= 7) }
+        assertEquals(36, r.host.said.size); r.g.introGo("duke", false); r.run(1.0); r.shot("type_duke"); val q = Rig(); q.full(); q.g.G.scr = "intro"; q.g.introGo("lotus", false); q.run(1.0); q.shot("type_lotus")
+    }
     @Test fun versus() { val r = Rig(); r.full(); val g = r.g; g.startVersus(); g.S.sugar = 9999.0; for (i in 0..4) { g.place("lily", 1.0, i.toDouble()); g.place("taro", 4.0, i.toDouble()); g.place("hydra", 2.0, i.toDouble()) }; r.run(13.0); g.S.vs!!.en = 300.0; listOf("cap", "slipper", "blanket", "cloud").forEachIndexed { i, k -> g.vsSend(k, i.toDouble()) }; g.vsSend("boss", 4.0); r.run(9.0); r.shot("versus"); g.S.cake = 0.0; r.run(1.5); r.shot("vsresult") }
 }
 /** 和手機上一樣由背景執行緒畫圖格：確認補得上、記憶體有上限，並量每格時間。 */
