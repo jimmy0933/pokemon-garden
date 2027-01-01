@@ -48,34 +48,13 @@ fun Game.drawIntro() {
     val sw = w * 0.4
     val sy = 74.0
     val sh = 372.0
-    box(x, sy, sw, sh, 20.0, (if (foe) rgb(0x4A3A7D) else rgb(0xBFE3A5)), 6.0)
-    ctx.save()
-    ctx.beginPath()
-    pBox(x, sy, sw, sh, 20.0)(ctx)
-    ctx.clip()
     val mx = x + sw / 2.0
     val gy = sy + sh - 78.0
-    if (foe) {
-        for (i in rng(0.0, 22.0)) {
-            star(x + 14.0 + i * 97.0 % (sw - 28.0), sy + 16.0 + i * 53.0 % 200.0, 2.0 + i % 3.0, rgba(0xFFFFFF, 0.6))
-        }
-        circ(x + sw - 60.0, sy + 54.0, 30.0, rgb(0xFFE9A8))
-        circ(x + sw - 72.0, sy + 46.0, 26.0, rgb(0x4A3A7D))
-        ell(mx, gy + 66.0, sw * 0.75, 90.0, rgb(0x7D6BB5))
-    } else {
-        ctx.save()
-        ctx.translate(mx, gy - 80.0)
-        ctx.rotate(t * 0.1)
-        for (i in rng(0.0, 12.0)) {
-            ctx.rotate(TAU / 12.0)
-            poly(listOf(a(0.0, 0.0), a(-60.0, -520.0), a(60.0, -520.0)), rgba(0xFFFFFF, 0.3))
-        }
-        ctx.restore()
-        ell(mx, gy + 66.0, sw * 0.75, 90.0, rgb(0x6FAE58))
-        for (i in rng(0.0, 9.0)) {
-            flower(x + 20.0 + i * (sw - 40.0) / 8.0, gy + 34.0 + i * 37.0 % 34.0, 0.9, listOf(rgb(0xFFC2D6), -1, rgb(0xFFE08A))[i % 3.0])
-        }
-    }
+    ctx.save()
+    ctx.beginPath()
+    pBox(x + 2.0, sy + 2.0, sw - 4.0, sh - 4.0, 20.0)(ctx)
+    ctx.clip()
+    stage(foe, x, sy, sw, sh)
     val inn = clamp((t - (G.whoT)) / 0.35, 0.0, 1.0)
     val tk = talking()
     val hop = (if (tk) abs(sin(t * 7.0)) * 7.0 else 0.0)
@@ -98,8 +77,9 @@ fun Game.drawIntro() {
         }
     }
     ctx.restore()
+    skin("card", x, sy, sw, sh, 0)
     hit(x, sy, sw, sh) { introGo(k, true) }
-    listOf(a(-1.0, x + 10.0), a(1.0, x + sw - 54.0)).each { a ->
+    listOf(a(-1.0, x + 16.0), a(1.0, x + sw - 60.0)).each { a ->
         btn(a[1], sy + sh / 2.0 - 26.0, 44.0, 52.0, "", {
             VO.auto = false
             introStep(a[0].toInt())

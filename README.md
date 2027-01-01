@@ -28,10 +28,10 @@
 ## 程式
 7.0 起是完全原生的 Android 遊戲（Kotlin＋Canvas，GPU 加速），沒有用遊戲引擎或網頁元件。`app/src/main/java/com/jimmy/pokemongarden/`：
 - `Data`、`Words`（數值與文字）、`Game`（規則）、`Versus`（雙人對戰）、`Net`／`NetLink`（連線）、`Talk`／`Voice`（語音）、`Synth`（即時合成的音樂與音效）
-- `Chars`（讀角色的立體圖）、`Ctx`（畫筆）、`Art*`（圖示與場景）、`Sprites`（在背景準備圖格與快取）、`Scenes`（夜景與戰場背景）、`Screen*`（各畫面與觸控）
+- `Chars`（讀角色、道具、圖示的立體圖）、`Env`（讀場景大圖）、`Skins`（木框、按鈕、羊皮紙等介面材質）、`Ctx`／`Art*`（畫筆）、`Sprites`（在背景準備圖格與快取）、`Scenes`（組合夜景、戰場與小地圖）、`Screen*`（各畫面與觸控）
 - `OldSave`：6.x 以前是網頁版，升級後第一次開啟會用隱藏網頁把舊進度讀出來，只做一次
 
-角色是 3D 模型算出來的立體圖，模型原始碼在 `tools/models/`。
+角色、背景、道具、圖示和按鈕材質都是 3D 模型算出來的立體圖，模型原始碼在 `tools/models/`。
 
 測試：`./gradlew testDebugUnitTest`（截圖、觸控流程、兩機連線、亂按、各難度平衡）；加 `-Dpg.out=資料夾` 會輸出截圖。
 

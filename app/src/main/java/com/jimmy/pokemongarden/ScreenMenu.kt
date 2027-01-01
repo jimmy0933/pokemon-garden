@@ -15,11 +15,9 @@ import kotlin.math.sqrt
 // 主要畫面：標題、地圖、設定。
 
 fun Game.btn(x: Double, y: Double, w: Double, h: Double, s: String, fn: () -> Unit, c: Int, o: BO = BO()) {
-    val d = if (pressed(x, y, w, h)) 4.0 else 0.0
-    box(x, y + 5.0, w, h, 14.0, INK, 5.0)
-    box(x, y + d, w, h, 14.0, (if (o.off) rgb(0xCFC5D6) else c), 5.0)
-    ctx.fillStyle = rgba(0xFFFFFF, 0.35)
-    ctx.fillRect(x + 12.0, y + d + 5.0, w - 24.0, 3.0)
+    val on = pressed(x, y, w, h)
+    val d = if (on) 2.5 else 0.0
+    skin(if (on) "btnp" else "btn", x, y + d, w, h, if (o.off) rgb(0xBDB4C2) else c)
     o.icon?.let { at(x + (if (t(s)) 26.0 else w / 2.0), y + h / 2.0 + d, 1.0) { it(1.0) } }
     if (t(s)) {
         text(s, x + w / 2.0 + (if (o.icon != null) 13.0 else 0.0), y + h / 2.0 + d + 1.0, o.size, INK, "center")
@@ -28,8 +26,7 @@ fun Game.btn(x: Double, y: Double, w: Double, h: Double, s: String, fn: () -> Un
 }
 
 fun Game.card(x: Double, y: Double, w: Double, h: Double, c: Int = CREAM) {
-    box(x + 3.0, y + 7.0, w, h, 20.0, rgba(0x140820, 0.45))
-    box(x, y, w, h, 20.0, c, 6.0)
+    frame(x, y, w, h, c)
 }
 
 fun Game.topBar(s: String, back: String) {
@@ -77,23 +74,12 @@ fun Game.drawTitle() {
 
 fun Game.miniMap(i: Double, x: Double, y: Double, mw: Double, dim: Boolean = false): Double {
     val L = LEVELS[i]
-    val th = TH.getValue(L.th)
     val mh = mw * 0.555
-    val u = mh / 5.0
-    val rows = L.rows
     ctx.save()
-    box(x, y, mw, mh, 8.0, th.bg, 4.0)
     ctx.beginPath()
-    ctx.rect(x, y, mw, mh)
+    ctx.roundRect(x, y, mw, mh, 7.0)
     ctx.clip()
-    rows.each { r ->
-        box(x + u * 0.75, y + r * u + u * 0.1, mw - u * 1.5, u * 0.8, u * 0.2, th.edge)
-        for (c in rng(0.0, 9.0)) {
-            box(x + u * 0.85 + c * (mw - u * 1.7) / 9.0, y + r * u + u * 0.18, (mw - u * 1.7) / 9.0 - 1.5, u * 0.64, 2.0, (if (t(c % 2.0)) th.tile else th.road))
-        }
-        circ(x + u * 0.4, y + (r + 0.5) * u, u * 0.3, rgb(0x6CB85A), 1.5)
-        ell(x + mw - u * 0.4, y + (r + 0.5) * u, u * 0.22, u * 0.36, rgb(0xA884EC), 1.5)
-    }
+    at(x, y, 1.0) { still("map${s(i)}/${s(jround(mw))}", a(0.0, 0.0, mw, mh)) { mapScene(L, mw, mh, mw * K * 1.5) } }
     if (dim) {
         ctx.fillStyle = rgba(0x2D1B3D, 0.6)
         ctx.fillRect(x, y, mw, mh)

@@ -36,12 +36,7 @@ fun Game.skillIcon(k: String) {
         a(-5.0, 2.0).each { a -> arc(a, -12.0, 3.0, 1.8, 4.4, -1, 2.4) }
     }
     if (k == "dream") {
-        circ(-8.0, 3.0, 8.5, INK)
-        circ(8.0, 3.0, 8.5, INK)
-        circ(0.0, -4.0, 11.0, INK)
-        circ(-8.0, 3.0, 6.5, rgb(0xC3A8F5))
-        circ(8.0, 3.0, 6.5, rgb(0xC3A8F5))
-        circ(0.0, -4.0, 9.0, rgb(0xD9C8FB))
+        at(0.0, -2.0, 0.5) { prop("cloud") }
         star(0.0, -2.0, 6.0, BUTTER, 2.5)
     }
 }
@@ -57,8 +52,7 @@ fun Game.energyIcon(s: Double) {
 }
 
 fun Game.vsBadge(x: Double, y: Double, w: Double, h: Double, c: Int) {
-    box(x + 2.0, y + 5.0, w, h, 16.0, rgba(0x140820, 0.4))
-    box(x, y, w, h, 16.0, c, 5.0)
+    frame(x, y, w, h, c, 0.75)
 }
 
 fun Game.vsHud() {

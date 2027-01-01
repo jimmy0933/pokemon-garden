@@ -143,28 +143,28 @@ val ROLE: Map<String, String> = HashMap<String, String>().apply {
 }
 
 /** 場景配色。 */
-class Theme(val bg: Int, val tile: Int, val road: Int, val edge: Int, val prop: String)
+class Theme(val bg: Int, val prop: String)
 val TH = mapOf(
-    "town" to Theme(rgb(0x7C9F6A), rgb(0x8BB077), rgb(0xF2D5A0), rgb(0xB98A55), "lamp"),
-    "brick" to Theme(rgb(0xA9685A), rgb(0xB97868), rgb(0xE9D8C6), rgb(0x7A4540), "crate"),
-    "park" to Theme(rgb(0x4F7F6E), rgb(0x5B8E7B), rgb(0xD9CDA0), rgb(0x3A6054), "bush"),
-    "plaza" to Theme(rgb(0x8A8FB5), rgb(0x989DC2), rgb(0xF3EAD8), rgb(0x666A92), "fountain"),
-    "market" to Theme(rgb(0x6A4A7D), rgb(0x77558B), rgb(0xFFC98A), rgb(0x472E5A), "stall"),
-    "dock" to Theme(rgb(0x3F86A0), rgb(0x4B94AE), rgb(0xD6A877), rgb(0x7D5433), "crate"),
-    "maple" to Theme(rgb(0xC98A4B), rgb(0xD59958), rgb(0xF7E3BD), rgb(0x8F5A2C), "maple"),
-    "snow" to Theme(rgb(0xC3D8EA), rgb(0xD2E3F1), rgb(0xA9836B), rgb(0x7B5C4A), "pine"),
-    "star" to Theme(rgb(0x3B4580), rgb(0x46518F), rgb(0xB9B2EA), rgb(0x252C5C), "lamp"),
-    "dream" to Theme(rgb(0xE59AB8), rgb(0xECAAC5), rgb(0xFFF4DC), rgb(0xA85A7D), "tulip"),
-    "bamboo" to Theme(rgb(0x6F9E5C), rgb(0x7EAE69), rgb(0xE8DCAE), rgb(0x8A7A45), "stalk"),
-    "beach" to Theme(rgb(0xE8CF96), rgb(0xF0DAA8), rgb(0xFFF6E0), rgb(0xC39A5C), "shell"),
-    "cave" to Theme(rgb(0x43406E), rgb(0x4F4C7E), rgb(0xA7A0D0), rgb(0x2C2950), "shroom"),
-    "lav" to Theme(rgb(0x8F86C4), rgb(0x9D95D0), rgb(0xF1E4C6), rgb(0x655C9C), "lavrow"),
-    "pond" to Theme(rgb(0x4F9E98), rgb(0x5DADA6), rgb(0xE6D3A2), rgb(0x3A726C), "pad"),
-    "sakura" to Theme(rgb(0xD995A8), rgb(0xE3A5B7), rgb(0xFDEEE6), rgb(0xA8647C), "sakura"),
-    "desert" to Theme(rgb(0xDBA264), rgb(0xE4B075), rgb(0xFBE8BF), rgb(0xA56F38), "cactus"),
-    "sky" to Theme(rgb(0x7FB0E0), rgb(0x90BDEA), rgb(0xFFFFFF), rgb(0x5B86B8), "cloud"),
-    "aurora" to Theme(rgb(0x4C7F98), rgb(0x5B8EA6), rgb(0xE4F1F4), rgb(0x335C72), "pine"),
-    "moon" to Theme(rgb(0x4A4488), rgb(0x565098), rgb(0xFFEAB0), rgb(0x2F2A62), "moon")
+    "town" to Theme(rgb(0x7C9F6A), "lamp"),
+    "brick" to Theme(rgb(0xA9685A), "crate"),
+    "park" to Theme(rgb(0x4F7F6E), "bush"),
+    "plaza" to Theme(rgb(0x8A8FB5), "fountain"),
+    "market" to Theme(rgb(0x6A4A7D), "stall"),
+    "dock" to Theme(rgb(0x3F86A0), "pad"),
+    "maple" to Theme(rgb(0xC98A4B), "maple"),
+    "snow" to Theme(rgb(0xC3D8EA), "pine"),
+    "star" to Theme(rgb(0x3B4580), "lamp"),
+    "dream" to Theme(rgb(0xE59AB8), "tulip"),
+    "bamboo" to Theme(rgb(0x6F9E5C), "stalk"),
+    "beach" to Theme(rgb(0xE8CF96), "shell"),
+    "cave" to Theme(rgb(0x43406E), "shroom"),
+    "lav" to Theme(rgb(0x8F86C4), "lavrow"),
+    "pond" to Theme(rgb(0x4F9E98), "pad"),
+    "sakura" to Theme(rgb(0xD995A8), "sakura"),
+    "desert" to Theme(rgb(0xDBA264), "cactus"),
+    "sky" to Theme(rgb(0x7FB0E0), "cloud"),
+    "aurora" to Theme(rgb(0x4C7F98), "pine"),
+    "moon" to Theme(rgb(0x4A4488), "moon")
 )
 /** 果樹上果子的位置。 */
 val FRUITS = listOf(a(-24.0, -12.0), a(22.0, -14.0), a(-8.0, -34.0), a(12.0, -36.0), a(-27.0, -27.0), a(27.0, -28.0), a(0.0, -47.0), a(-14.0, -48.0), a(14.0, -22.0), a(-13.0, -21.0))

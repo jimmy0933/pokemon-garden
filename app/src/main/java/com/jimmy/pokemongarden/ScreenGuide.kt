@@ -62,17 +62,14 @@ fun Game.drawDex() {
     val rows = 5.0
     val sel = G.dexSel[tab]
     // 木書櫃
-    box(x0 + 3.0, y0 + 7.0, lw, h, 18.0, rgba(0x140820, 0.45))
-    box(x0, y0, lw, h, 18.0, rgb(0xA8683F), 6.0)
-    box(x0 + 11.0, y0 + 11.0, lw - 22.0, h - 22.0, 10.0, rgb(0x6E3F2B), 4.0)
+    frame(x0, y0, lw, h, rgb(0x7A4A30))
     val cw = (lw - 22.0) / cols
     val ch = (h - 22.0) / rows
     for (r in rng(0.0, rows)) {
-        var y = y0 + 11.0 + (r + 1.0) * ch - 22.0
-        ctx.fillStyle = INK
-        ctx.fillRect(x0 + 12.0, y - 2.0, lw - 24.0, 20.0)
-        ctx.fillStyle = rgb(0xC98A58)
-        ctx.fillRect(x0 + 12.0, y, lw - 24.0, 16.0)
+        val y = y0 + 11.0 + (r + 1.0) * ch - 22.0
+        ctx.fillStyle = Grad(0.0, y + 14.0, 0.0, y + 26.0).addColorStop(0.0, rgba(0x1A0A04, 0.6)).addColorStop(1.0, 0x1A0A04)
+        ctx.fillRect(x0 + 8.0, y + 14.0, lw - 16.0, 12.0)
+        shelf(x0 + 8.0, y - 2.0, lw - 16.0, 18.0)
     }
     list.eachI { k, i ->
         val cx = x0 + 11.0 + (i % cols + 0.5) * cw
@@ -122,20 +119,14 @@ fun Game.drawDex() {
     val sy = y0 + 14.0
     card(px, y0, pw, h)
     ctx.save()
-    box(px + 14.0, sy, pw - 28.0, sh, 14.0, (if (foe) rgb(0x4A3A7D) else rgb(0xCDEAB5)), 4.0)
     ctx.beginPath()
-    pBox(px + 14.0, sy, pw - 28.0, sh, 14.0)(ctx)
+    pBox(px + 14.0, sy, pw - 28.0, sh, 12.0)(ctx)
     ctx.clip()
+    stage(foe, px + 14.0, sy, pw - 28.0, sh)
+    ctx.fillStyle = Grad(px + 130.0, 0.0, px + 260.0, 0.0).addColorStop(0.0, if (foe) 0x1A1038 else 0xF4FBE6).addColorStop(1.0, if (foe) rgba(0x1A1038, 0.72) else rgba(0xF4FBE6, 0.78))
+    ctx.fillRect(px + 130.0, sy, pw, sh)
     val mx = px + 104.0
     val ay = sy + 66.0
-    if (foe) {
-        for (i in rng(0.0, 16.0)) {
-            star(px + 30.0 + i * 97.0 % (pw - 60.0), sy + 10.0 + i * 41.0 % 90.0, 2.0 + i % 3.0, rgba(0xFFFFFF, 0.45))
-        }
-        ell(mx, sy + sh + 6.0, 170.0, 34.0, rgb(0x7D6BB5))
-    } else {
-        ell(mx, sy + sh + 6.0, 190.0, 36.0, rgb(0x86C46C))
-    }
     val act = (if (t(G.dexAct)) t - G.dexAct else 9.0)
     if (!foe) {
         val jump = (if (act < 0.5) sin(act / 0.5 * PI) * 18.0 else 0.0)
@@ -150,6 +141,7 @@ fun Game.drawDex() {
         ctx.restore()
     }
     ctx.restore()
+    skin("slot", px + 12.0, sy - 2.0, pw - 24.0, sh + 4.0, 0)
     hit(px + 14.0, sy, 180.0, sh) {
         G.dexAct = G.t
         sfx((if (foe) "full" else "up"))
@@ -280,6 +272,6 @@ fun Game.drawRules(x: Double, y: Double, w: Double, h: Double) {
         box(cx + 14.0, cy + 16.0, 100.0, ch - 32.0, 14.0, (if (i % 3.0 == 0.0) rgb(0xCDEAB5) else (if (i % 3.0 == 1.0) rgb(0xE4DCFF) else rgb(0xFFE3A1))), 4.0)
         at(cx + 64.0, cy + ch / 2.0, 1.0) { r.draw(this) }
         text(r.n, cx + 130.0, cy + 34.0, 22.0, INK)
-        wrap(r.d, cx + 130.0, cy + 66.0, cw - 146.0, (if (W > 1100.0) 17.0 else 15.0), (if (W > 1100.0) 25.0 else 22.0), rgb(0x5B4569))
+        wrap(r.d, cx + 130.0, cy + 66.0, cw - 158.0, (if (W > 1100.0) 17.0 else 15.0), (if (W > 1100.0) 25.0 else 22.0), rgb(0x5B4569))
     }
 }

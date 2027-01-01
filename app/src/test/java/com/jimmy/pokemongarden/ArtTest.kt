@@ -20,6 +20,13 @@ class ArtTest {
         for (n in 0..10) need.add("tree${n}x0"); need.add("portalx0")
         assertEquals(emptyList<String>(), need.filter { !Chars.has(it) }); for (n in need) { val s = Chars.load(n, 1.0); assertTrue(n, s.bmp.width > 10 && s.w > 15 && s.y + s.h > 20 && s.y > -86) }
     }
+    /** 每個主題的地面、花台、道具，還有圖示和投射物都要在。 */
+    @Test fun scenes() {
+        open(); val am = org.robolectric.RuntimeEnvironment.getApplication().assets; val files = am.list("e")!!.toSet()
+        assertEquals(emptyList<String>(), (LEVELS.map { it.th }.distinct().flatMap { t -> listOf("bg_$t", "st0_$t", "st1_$t", "st2_$t") } + "night" + "day").filter { "$it.webp" !in files })
+        val need = TH.values.map { "p_${it.prop}" } + "p_rock" + "p_cloud" + listOf("dew", "fruit", "gear", "pause", "back", "lock", "star").map { "i_$it" } + FLAVORS.keys.map { "i_fl$it" } + listOf("pomeg", "lavender", "clover", "euca", "bamboo", "lily", "mint", "foxtail", "pomelo", "bouquet").map { "s_$it" }
+        assertEquals(emptyList<String>(), need.filter { !Chars.has(it) }); for (n in need) { val s = Chars.load(n, 1.0); assertTrue(n, s.bmp.width > 5 && s.w > 5) }
+    }
     /** 把全部角色畫成總表。 */
     @Test fun sheet() {
         open(); val cw = 260; val ch = 290

@@ -57,9 +57,7 @@ fun Game.hud() {
         S.pick = null
     }, CREAM, BO(icon = ICON.pause))
     // 菜單列
-    box(-20.0, trayY(), W + 40.0, 170.0, 0.0, rgb(0x8A5136), 6.0)
-    ctx.fillStyle = rgb(0xA8683F)
-    ctx.fillRect(0.0, trayY() + 3.0, W, 8.0)
+    planks(0.0, trayY() - 3.0, W, 170.0)
     val q = traySlot()
     S.deck.eachI { k, i ->
         val T = TOWERS.getValue(k)
@@ -140,7 +138,7 @@ fun Game.veil() {
 
 fun Game.pause() {
     veil()
-    card(CX - 190.0, 120.0, 380.0, 372.0)
+    card(CX - 196.0, 112.0, 392.0, 392.0)
     text("休息一下", CX, 158.0, 30.0, INK, "center")
     text("音樂", CX - 140.0, 208.0, 17.0, INK)
     pips(CX - 40.0, 188.0, SAVE.music) { v -> SAVE.music = v }

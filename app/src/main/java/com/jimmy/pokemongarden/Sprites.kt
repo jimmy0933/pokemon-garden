@@ -127,6 +127,8 @@ fun Art.still(key: String, b: DoubleArray, fn: Art.() -> Unit) { val p = this as
 
 /** 角色圖：畫面上走快取，畫進別的圖裡時直接讀。 */
 private fun Art.pic(anim: String, n: String, f: Int, z: Double): Sprite? { val p = this as? Painter ?: return Chars.still(n); val q = p.K * z; return p.sprites.get("$anim@$z", f) { Chars.load(n, q) } }
+/** 單張的立體小圖：圖示、道具、投射物。 */
+fun Art.icon(n: String, s: Double) { ctx.save(); ctx.scale(s, s); paste(pic("e$n", n, 0, if (s < .8) .8 else if (s <= 1.25) 1.25 else 2.5)); ctx.restore() }
 /** 兩格之間用淡入接起來，動作不會一頓一頓。 */
 private fun Art.blend(n: Int, at: Double, get: (Int) -> Sprite?) { val u = at * n; val f = Math.floorMod(floor(u).toInt(), n); val s = get(f); paste(s); val d = u - floor(u); if (d > .04) { val b = get((f + 1) % n); if (b !== s) { ctx.globalAlpha *= d; paste(b); ctx.globalAlpha /= d } } }
 private fun hero(z: Double) = z > 2.5

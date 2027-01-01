@@ -54,11 +54,13 @@ fun Game.pickCard(k: String, ok: Boolean, on: Boolean, id: Int) { if (!ok) { sfx
 fun Game.wipe() { val v = SAVE; SAVE = Save().also { it.diff = v.diff; it.custom.putAll(v.custom); it.music = v.music; it.sfx = v.sfx; it.shake = v.shake; it.voice = v.voice; it.zdeck = v.zdeck; it.vpd.putAll(v.vpd); it.vzd.putAll(v.vzd); if (1 !in it.vpd) v.deck?.let { d -> it.vpd[1] = d }; it.vs = v.vs }; G.ask = false; save() }
 
 fun Game.drawNight() {
-    val b = scenes.get("night$W", vw, vh, K) { nightScene(this@drawNight.W, 600.0) }
+    val b = scenes.get("night$W", vw, vh, K) { nightScene(this@drawNight.W, 600.0, vw.toDouble()) }
     if (b != null) ctx.canvas.drawBitmap(b, null, full(), ctx.bp.apply { alpha = 255 }) else { ctx.fillStyle = NIGHT; ctx.fillRect(0.0, 0.0, W, H) }
     val t = G.t; for (i in 0 until 7) { val x = (i * 197 + 60) % W; val q = max(0.0, sin(t * (.7 + i % 3 * .3) + i * 2)); if (q > .05) { ctx.globalAlpha = q * .9; star(x, 24.0 + i * 31 % 190, 2.4 + i % 3, rgb(0xFFF8DC)) } }; ctx.globalAlpha = 1.0
     fireflies(14, 0.0, 400.0, W, 180.0)
 }
+/** 角色站的舞台：植物在早晨的花園，殭屍在夜裡的籬笆前。 */
+fun Game.stage(foe: Boolean, x: Double, y: Double, w: Double, h: Double) = at(x, y, 1.0) { val k = "${foe}${jround(w)}x${jround(h)}"; val px = K; still("stage$k", a(0.0, 0.0, w, h)) { stageScene(foe, w, h, px) } }
 private val NIGHT = Grad(0.0, 0.0, 0.0, 600.0).addColorStop(0.0, rgb(0x171140)).addColorStop(.66, rgb(0x74509A)).addColorStop(1.0, rgb(0xF0A98C))
 private val SCR = android.graphics.RectF()
 private fun Game.full() = SCR.apply { set(0f, 0f, W.toFloat(), H.toFloat()) }
@@ -66,7 +68,7 @@ private fun Game.fireflies(n: Int, x: Double, y: Double, w: Double, h: Double) {
     for (i in 0 until n) { val a = G.t * (.16 + i % 5 * .04) + i * 9.1; val q = .5 + .5 * sin(G.t * (1.3 + i % 4 * .35) + i * 3); ctx.globalAlpha = q * .85; at(x + w * (.5 + .5 * sin(a * 1.1 + i)), y + h * (.5 + .5 * sin(a * 1.7 + i * 5)), .5 + i % 3 * .22) { still("fly", a(-14.0, -14.0, 28.0, 28.0)) { glow(0.0, 0.0, 13.0, rgba(0xFFF2A0, .8)); circ(0.0, 0.0, 2.2, rgb(0xFFFFE8)) } } }; ctx.globalAlpha = 1.0
 }
 private fun Game.drawBoard() {
-    val S = S; val L = LEVELS[S.lv]; val i = BoardInfo(L, S.rows, S.vs != null, W, H, BX, BY, BS); val b = scenes.get("b${S.lv}/${i.vs}/$BX/$BY/$BS", vw, vh, K) { boardScene(i) }
+    val S = S; val L = LEVELS[S.lv]; val i = BoardInfo(L, S.rows, S.vs != null, W, H, BX, BY, BS, vw.toDouble()); val b = scenes.get("b${S.lv}/${i.vs}/$BX/$BY/$BS", vw, vh, K) { boardScene(i) }
     if (b != null) ctx.canvas.drawBitmap(b, null, full(), ctx.bp.apply { alpha = 255 }) else { ctx.fillStyle = TH.getValue(L.th).bg; ctx.fillRect(0.0, 0.0, W, H) }
 }
 
@@ -110,18 +112,18 @@ private fun Game.foeOn(f: Fo, t: Double) {
 private val SHOT = a(-26.0, -20.0, 52.0, 40.0)
 /** 飛行中的香氣，每種只畫一次。 */
 private fun Game.shotOn(b: Sh) {
-    fun put(r: Double, s: Double, fn: Art.() -> Unit) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(r); ctx.scale(s, s); still("s" + b.k, SHOT, fn); ctx.restore() }
-    if (b.roll) { ell(b.x, b.y + 15, 16.0, 5.0, rgba(0x2D1B3D, .3)); ctx.save(); ctx.translate(0.0, -3.0); put(b.x / 17, 1.0) { vol(rgb(0xE3E06A), 5.0, pCirc(0.0, 0.0, 16.0), VP(d = 5.0, inn = { for (i in 0 until 24) circ(cos(i * 2.4) * (i % 7 + 1) * 2.1, sin(i * 2.4) * (i % 7 + 1) * 2.1, .9, rgba(0x788214, .5)) })); leaf(0.0, -15.0, 10.0, 5.0, -.4, LEAF, 0.0) }; ctx.restore(); return }
+    fun put(n: String, r: Double, s: Double, halo: Int = 0) { ctx.save(); ctx.translate(b.x, b.y); if (halo != 0) still("h$halo", SHOT) { glow(0.0, 0.0, 17.0, halo) }; ctx.rotate(r); icon("s_$n", s); ctx.restore() }
+    if (b.roll) { ell(b.x, b.y + 15, 16.0, 5.0, rgba(0x2D1B3D, .3)); ctx.save(); ctx.translate(0.0, -3.0); put("pomelo", b.x / 17, 1.05); ctx.restore(); return }
     when (b.k) {
-        "pomeg" -> put(b.x / 30, 1.0) { vol(rgb(0xFF5F7D), 3.6, pCirc(0.0, 0.0, 5.4), VP(d = 2.0)); shine(-1.6, -1.8, 1.0, 1.5, .5) }
-        "lavender" -> put(0.0, 1.0) { glow(0.0, 0.0, 16.0, rgba(0xC9B6FA, .7)); vol(rgb(0xC9B6FA), 3.6, pCirc(0.0, 0.0, 8.0), VP(d = 3.0)); text("z", 0.0, 0.0, 12.0, -1, "center", INK) }
-        "clover" -> put(b.x / 20, 1.0) { for (i in 0..3) { ctx.save(); ctx.rotate(i * 1.571); vol(rgb(0x8FDC78), 2.6, { k -> k.moveTo(0.0, 0.0); k.bezierCurveTo(-7.0, -3.0, -5.0, -10.0, 0.0, -7.0); k.bezierCurveTo(5.0, -10.0, 7.0, -3.0, 0.0, 0.0) }, VP(d = 1.6)); ctx.restore() } }
-        "euca" -> put(b.x / 40, 1.0) { vol(rgb(0xAEDCCD), 3.6, pCirc(0.0, 0.0, 6.6), VP(d = 2.5)); ctx.seg(-4.0, 2.0, 4.0, -2.0, rgba(0x2F7A6A, .5), .9) }
-        "bamboo" -> put(0.0, 1.0) { ctx.seg(-24.0, 0.0, -8.0, 0.0, rgba(0xFFFFFF, .6), 3.0); leaf(-12.0, 0.0, 30.0, 6.0, 0.0, rgb(0xA5D468)) }
-        "lily" -> put(b.x / 30, 1.0) { glow(0.0, 0.0, 16.0, rgba(0xFFFFFF, .4)); bell(0.0, 0.0, .44, -1) }
-        "mint" -> put(0.0, 1.0) { glow(0.0, 0.0, 16.0, rgba(0xC8FFF0, .5)); leaf(-8.0, 0.0, 17.0, 7.0, .3, rgb(0xA5EAD0)) }
-        "foxtail" -> put(0.0, 1.0) { ctx.seg(-15.0, 0.0, -6.0, 0.0, rgba(0xFFF0B0, .6), 2.0); vol(rgb(0xFFE08A), 3.0, pEll(0.0, 0.0, 6.0, 3.8), VP(d = 1.8)); for (i in -2..2) ctx.seg(i * 2.0, 2.0, i * 2.0 + 1, -2.0, rgba(0xB87A10, .5), .7) }
-        else -> { ell(b.tx, b.ty + 16, 10.0, 4.0, rgba(0x2D1B3D, .3)); put(b.p * 7, 1.0) { circ(0.0, 1.0, 9.0, rgb(0x6A5AB0)); flower(-6.0, 0.0, 1.2, rgb(0xA59BF0)); flower(6.0, -2.0, 1.2, rgb(0xAAC8FF)); flower(0.0, 6.0, 1.2, rgb(0xF7B6D6)); flower(0.0, -6.0, 1.1, rgb(0xD0B8FF)) } }
+        "pomeg" -> put("pomeg", b.x / 30, .68, rgba(0xFF6A80, .45))
+        "lavender" -> put("lavender", sin(b.x / 24) * .3, .8, rgba(0xC9B6FA, .7))
+        "clover" -> put("clover", b.x / 20, .72)
+        "euca" -> put("euca", b.x / 40, .68)
+        "bamboo" -> put("bamboo", 0.0, .95, rgba(0xD8FF9A, .3))
+        "lily" -> put("lily", sin(b.x / 30) * .25, .8, rgba(0xFFFFFF, .4))
+        "mint" -> put("mint", sin(b.x / 26) * .2, .75, rgba(0xC8FFF0, .5))
+        "foxtail" -> put("foxtail", 0.0, .6, rgba(0xFFF0B0, .4))
+        else -> { ell(b.tx, b.ty + 16, 10.0, 4.0, rgba(0x2D1B3D, .3)); put("bouquet", b.p * 7, .8) }
     }
 }
 private fun Game.fxOn(f: Fx) {

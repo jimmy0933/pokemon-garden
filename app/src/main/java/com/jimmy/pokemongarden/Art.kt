@@ -48,12 +48,10 @@ fun Art.ell(x: Double, y: Double, a: Double, b: Double, c: Int, lw: Double = 0.0
 fun Art.ell(x: Double, y: Double, a: Double, b: Double, c: Double, lw: Double = 0.0, rot: Double = 0.0) = ell(x, y, a, b, c.toInt(), lw, rot)
 fun Art.circ(x: Double, y: Double, r: Double, c: Int, lw: Double = 0.0) = ell(x, y, r, r, c, lw)
 fun Art.circ(x: Double, y: Double, r: Double, c: Double, lw: Double = 0.0) = ell(x, y, r, r, c.toInt(), lw)
+/** 面板。有框線（lw）的一律用立體材質：細條、牌子、木框卡片；選取中的卡片是金框。 */
 fun Art.box(x: Double, y: Double, w: Double, h: Double, r: Double, c: Int, lw: Double = 0.0) {
-    ctx.beginPath(); ctx.roundRect(x, y, w, h, min(r, w / 2, h / 2)); if (lw > 0) ctx.strokePath(ctx.path, INK, lw); if (c == 0) return
-    if (h >= 24 && w >= 24 && alphaOf(c) == 255 && lum(c) > .25) {
-        ctx.fillPath(ctx.path, Grad(0.0, y, 0.0, y + h).addColorStop(0.0, mix(c, rgb(0xFFFFFF), .2)).addColorStop(.35, c).addColorStop(1.0, mix(c, rgb(0x7A3A8A), .1)))
-        if (r >= 8) { ctx.beginPath(); ctx.roundRect(x + 2, y + 2, w - 4, h - 4, min(r, w / 2, h / 2) - 1.6); ctx.strokePath(ctx.path, rgba(0xFFFFFF, .42), 1.4) }
-    } else ctx.fillPath(ctx.path, c)
+    if (lw > 0 && alphaOf(c) > 200 && r > 0) { skin(if (h < 14) "tiny" else if (lw >= 6 && w < 260) "slotp" else if (lw >= 5 && h > 30) "slot" else "plaq", x, y, w, h, c); return }
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, min(r, w / 2, h / 2)); if (lw > 0) ctx.strokePath(ctx.path, INK, lw); if (c != 0) ctx.fillPath(ctx.path, c)
 }
 fun Art.poly(p: List<DoubleArray>, c: Int, lw: Double = 0.0) = shape(c, lw, pPoly(p))
 fun Art.line(p: List<DoubleArray>, c: Int, w: Double) {
@@ -77,6 +75,7 @@ fun Art.wrap(s: String, x: Double, y: Double, w: Double, size: Double, lh: Doubl
 inline fun Art.at(x: Double, y: Double, s: Double, fn: () -> Unit) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); fn(); ctx.restore() }
 fun starPts(x: Double, y: Double, r: Double) = List(10) { i -> val a = -PI / 2 + i * PI / 5; val q = if (i % 2 > 0) r * .52 else r; a(x + cos(a) * q, y + sin(a) * q) }
 fun Art.star(x: Double, y: Double, r: Double, c: Int, lw: Double = 0.0) {
+    if (c == BUTTER && lw > 0 && r >= 6) { at(x, y, 1.0) { icon("i_star", r / 14.5) }; return }
     shape(c, lw, pPoly(starPts(x, y, r))); if (r >= 4 && alphaOf(c) == 255) { ctx.beginPath(); pPoly(starPts(x - r * .08, y - r * .1, r * .62))(ctx); ctx.fillPath(ctx.path, rgba(0xFFFFFF, .38)) }
 }
 
@@ -118,36 +117,7 @@ private fun Art.fabric(b: RectF, mat: Int) {
 fun Art.shine(x: Double, y: Double, a: Double, b: Double, r: Double = 0.0) { ctx.beginPath(); ctx.ellipse(x, y, a, b, r, 0.0, TAU); ctx.fillPath(ctx.path, rgba(0xFFFFFF, .85), .35) }
 
 // ---------- 共用零件 ----------
-fun Art.flower(x: Double, y: Double, s: Double, c: Int) = at(x, y, s) {
-    for (i in 0..4) { val a = i * TAU / 5 - 1.57; circ(cos(a) * 5, sin(a) * 5, 4.0, dk(c)) }
-    for (i in 0..4) { val a = i * TAU / 5 - 1.57; ctx.save(); ctx.rotate(a); ell(5.0, 0.0, 3.3, 2.9, c); ctx.seg(2.6, 0.0, 6.4, 0.0, rgba(0xB0407A, .3), .7); ctx.seg(3.2, .9, 5.8, 1.5, rgba(0xB0407A, .18), .5); ctx.restore() }
-    circ(0.0, 0.0, 2.9, rgb(0xC9821F)); circ(0.0, 0.0, 2.4, BUTTER); for (i in 0..4) { val a = i * 1.26 + .4; circ(cos(a) * 1.3, sin(a) * 1.3, .42, rgb(0xFFF3B8)) }
-}
-fun Art.kiss(x: Double, y: Double, r: Double) { ctx.beginPath(); ctx.ellipse(x, y, r * 1.5, r, 0.0, 0.0, TAU); ctx.fillPath(ctx.path, rgba(0xFF5A82, .42), r * .5) } // 腮紅
 
-/** 植物的臉：虹膜有漸層和放射紋、睫毛、眉毛、眨眼。mood＝攻擊中，"zz"＝睡著。 */
-fun Art.face(x: Double, y: Double, s: Double, mood: Any? = null) = at(x, y, s) {
-    val zz = mood == "zz"; val mad = mood == true
-    for (a in doubleArrayOf(-12.5, 12.5)) { kiss(a, 5.4, 2.6); ctx.seg(a - 1.5, 4.6, a - 2.1, 6.2, rgba(0xE0406A, .5), .7); ctx.seg(a + .7, 4.6, a + .1, 6.2, rgba(0xE0406A, .5), .7) }
-    if (zz) for (a in doubleArrayOf(-7.0, 7.0)) { arc(a, -.5, 3.4, .2, PI - .2, INK, 2.1); for (i in -1..1) ctx.seg(a + i * 2.1, 2.7 - abs(i) * .5, a + i * 2.8, 4.3 - abs(i) * .5, INK, .9) }
-    else if (blink && !mad) for (a in doubleArrayOf(-7.0, 7.0)) arc(a, 1.6, 3.6, PI + .3, TAU - .3, INK, 2.2)
-    else for (a in doubleArrayOf(-7.0, 7.0)) eye(a, 0.0, 4.5, 5.4, .5, .4)
-    if (mad) {
-        for (a in doubleArrayOf(-7.0, 7.0)) line(listOf(a(a - 3.4, if (a > 0) -6.4 else -8.6), a(a + 3.2, if (a > 0) -8.6 else -6.4)), INK, 2.1)
-        ell(0.0, 6.6, 4.0, 4.4, INK); ell(0.0, 6.8, 3.1, 3.5, rgb(0xA8344F)); ell(0.0, 8.7, 2.3, 1.5, rgb(0xFF97A8)); ctx.fillStyle = -1; ctx.fillRect(-1.9, 3.4, 3.8, 1.3)
-    } else if (sadFace) { for (a in doubleArrayOf(-7.0, 7.0)) line(listOf(a(a - 3, if (a > 0) -8.8 else -6.4), a(a + 3, if (a > 0) -6.4 else -8.8)), INK, 1.9); arc(0.0, 8.4, 3.0, PI + .3, TAU - .3, INK, 1.9); dewdrop(12.0, -2.0) }
-    else { arc(0.0, 3.6, 3.1, .2, PI - .2, INK, 2.0); if (!zz) ctx.seg(-1.2, 7.9, 1.2, 7.9, rgba(0xFF6A8A, .55), .9); if (!zz) for (a in doubleArrayOf(-7.0, 7.0)) arc(a, -4.4, 4.2, PI + .75, TAU - .75, rgba(0x2D1B3D, .5), 1.1) }
-}
-private fun Art.eye(x: Double, y: Double, w: Double, h: Double, px: Double, py: Double) {
-    ell(x, y, w, h, INK); val ix = x + px * .5; val iy = y + py * .6; val iw = w - .75; val ih = h - .8
-    ctx.beginPath(); ctx.ellipse(ix, iy, iw, ih, 0.0, 0.0, TAU)
-    ctx.fillPath(ctx.path, Grad(0.0, iy - ih, 0.0, iy + ih).addColorStop(0.0, mix(iris, INK, .55)).addColorStop(.5, iris).addColorStop(1.0, mix(iris, rgb(0xFFF6D8), .62)))
-    if (ctx.hq) for (i in 0 until 14) { val a = i * TAU / 14; ctx.seg(ix + cos(a) * iw * .5, iy + sin(a) * ih * .5, ix + cos(a) * iw * .86, iy + sin(a) * ih * .86, if (i % 2 > 0) rgba(0xFFFFFF, .24) else rgba(0x1A0A2A, .2), .45) }
-    ell(x + px * 1.5, y + .1, w * .44, h * .47, rgb(0x1A0E26)); arc(ix, iy, iw * .72, .5, PI - .5, rgba(0xFFFFFF, .5), .8)
-    circ(x - 1.1, y - 2.0, w * .37, -1); circ(x + 1.9, y + 2.1, w * .19, -1); circ(x + 1.5, y - 2.5, w * .11, rgba(0xFFFFFF, .85))
-    val q = if (x < 0) -1 else 1; for (i in 0..1) ctx.seg(x + q * (w - .5 - i * .9), y - h * (.45 + i * .27), x + q * (w + 1.5 - i * .9), y - h * (.68 + i * .3), INK, 1.15)
-}
-fun Art.dewdrop(x: Double, y: Double) { shape(rgb(0xA9DCFF), 1.5) { k -> k.moveTo(x, y - 4); k.quadraticCurveTo(x + 3.5, y + 2, x, y + 3); k.quadraticCurveTo(x - 3.5, y + 2, x, y - 4) }; circ(x - .5, y + .9, .7, -1) }
 
 /** 葉子：主脈、側脈、鋸齒光澤與偶爾的小露珠。 */
 fun Art.leaf(x: Double, y: Double, len: Double, w: Double, rot: Double, c: Int, vein: Double = 1.0) {
@@ -159,25 +129,6 @@ fun Art.leaf(x: Double, y: Double, len: Double, w: Double, rot: Double, c: Int, 
             if (vein != 0.0) { ctx.seg(len * .05, .3, len * .86, .3, v, 1.5); ctx.seg(len * .08, -.5, len * .78, -.5, lt, .7) }
         }
     })); ctx.restore()
-}
-fun Art.bell(x: Double, y: Double, s: Double, c: Int, r: Double = 0.0) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(s, s)
-    vol(c, 4.0 / max(.6, s), { k -> k.moveTo(-6.0, -18.0); k.bezierCurveTo(-17.0, -16.0, -13.0, 2.0, -21.0, 10.0); k.quadraticCurveTo(-18.0, 17.0, -11.0, 12.0); k.quadraticCurveTo(-5.5, 20.0, 0.0, 13.0); k.quadraticCurveTo(5.5, 20.0, 11.0, 12.0); k.quadraticCurveTo(18.0, 17.0, 21.0, 10.0); k.bezierCurveTo(13.0, 2.0, 17.0, -16.0, 6.0, -18.0); k.closePath() }, VP(d = 5.0, inn = {
-        for (a in doubleArrayOf(-11.0, 0.0, 11.0)) { ctx.beginPath(); ctx.moveTo(a * .35, -18.0); ctx.quadraticCurveTo(a * .9, -4.0, a, 13.0); ctx.strokePath(ctx.path, rgba(0x8FB89A, .38), 1.0) }
-        ctx.beginPath(); ctx.moveTo(-22.0, 9.0); ctx.quadraticCurveTo(0.0, 18.0, 22.0, 9.0); ctx.strokePath(ctx.path, rgba(0xB7DD9A, .5), 1.4)
-    })); ctx.restore()
-}
-fun Art.dew(x: Double, y: Double, s: Double) = at(x, y, s) {
-    vol(rgb(0x8FD6FA), 3.2, { k -> k.moveTo(0.0, -12.0); k.bezierCurveTo(3.0, -5.0, 9.0, -1.0, 9.0, 4.0); k.arc(0.0, 4.0, 9.0, 0.0, PI); k.bezierCurveTo(-9.0, -1.0, -3.0, -5.0, 0.0, -12.0) }, VP(d = 3.0, inn = { ctx.beginPath(); ctx.ellipse(1.5, 9.0, 6.5, 3.6, 0.0, 0.0, TAU); ctx.fillPath(ctx.path, rgba(0xE9FBFF, .7), 1.2) }))
-    shine(-3.2, 2.6, 1.8, 3.3, .3); circ(-.6, -5.0, .9, -1)
-}
-fun Art.fruit(x: Double, y: Double, s: Double) = at(x, y, s) {
-    vol(rgb(0xFF7F5E), 3.2, { k -> k.moveTo(0.0, -5.0); k.bezierCurveTo(9.0, -11.0, 13.0, 6.0, 0.0, 9.0); k.bezierCurveTo(-13.0, 6.0, -9.0, -11.0, 0.0, -5.0) }, VP(d = 3.0, inn = { for (p in listOf(a(3.0, 1.0), a(5.5, -2.5), a(1.0, 5.0), a(-4.0, 4.0), a(6.0, 3.0), a(-1.0, -1.0))) circ(p[0], p[1], .5, rgba(0xFFF0B0, .85)) }))
-    shine(-3.6, -2.0, 1.4, 2.3, .5); line(listOf(a(0.0, -5.0), a(1.0, -10.0)), rgb(0x5B3A2E), 2.2); leaf(1.0, -8.0, 9.0, 4.0, -.4, LEAF, 0.0)
-}
-fun Art.lemon(x: Double, y: Double, s: Double, r: Double = 0.0) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(s, s)
-    vol(rgb(0xFFDD3C), 3.6, { k -> k.moveTo(-12.0, 0.0); k.quadraticCurveTo(-7.0, -9.0, 0.0, -8.0); k.quadraticCurveTo(7.0, -9.0, 12.0, 0.0); k.quadraticCurveTo(7.0, 9.0, 0.0, 8.0); k.quadraticCurveTo(-7.0, 9.0, -12.0, 0.0) }, VP(d = 3.0, inn = { for (i in 0 until 16) circ(-9.0 + i * 7 % 19, -6.0 + i * 5 % 13, .5, if (i % 2 > 0) rgba(0xC98A10, .5) else rgba(0xFFFFE0, .8)) })); shine(-3.0, -3.2, 2.8, 1.2, -.3); ctx.restore()
 }
 /** 向外淡出的光暈。 */
 fun Art.glow(x: Double, y: Double, r: Double, c: Int) { ctx.beginPath(); ctx.arc(x, y, r, 0.0, TAU); ctx.fillPath(ctx.path, Grad(x, y, 0.0, 0.0, r).addColorStop(0.0, c).addColorStop(.45, rgba(c, (c ushr 24) / 255.0 * .55)).addColorStop(1.0, c and 0xFFFFFF)) }
